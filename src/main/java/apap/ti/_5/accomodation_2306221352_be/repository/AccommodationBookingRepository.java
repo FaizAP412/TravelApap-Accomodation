@@ -82,4 +82,21 @@ public interface AccommodationBookingRepository extends JpaRepository<Accommodat
        List<AccommodationBooking> findConflictingBookings(@Param("roomID") String roomID,
                                                         @Param("checkInDate") LocalDateTime checkInDate,
                                                         @Param("checkOutDate") LocalDateTime checkOutDate);
+       
+       @Query(value = "SELECT " +
+              "p.property_id, " +
+              "p.property_name, " +
+              "SUM(ab.total_price) as revenue " +
+              "FROM accommodation_booking ab " +
+              "JOIN room r ON ab.room_id = r.room_id " +
+              "JOIN room_type rt ON r.room_type_id = rt.room_type_id " +
+              "JOIN property p ON rt.property_id = p.property_id " +
+              "WHERE EXTRACT(MONTH FROM ab.check_in_date) = :month " +
+              "AND EXTRACT(YEAR FROM ab.check_in_date) = :year " +
+              "AND ab.status = 4 " +
+              "AND ab.deleted_at IS NULL " +
+              "GROUP BY p.property_id, p.property_name " +
+              "ORDER BY revenue DESC",
+              nativeQuery = true)
+       List<Object[]> getRevenueByPropertyPerMonth(@Param("month") Integer month, @Param("year") Integer year);                                                 
 }

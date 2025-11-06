@@ -4,6 +4,7 @@ import java.util.List;
 
 import apap.ti._5.accomodation_2306221352_be.restdto.request.accomodationbooking.CreateAccomodationBookingRequestDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.request.accomodationbooking.UpdateAccomodationBookingRequestDTO;
+import apap.ti._5.accomodation_2306221352_be.restdto.request.accomodationbooking.UpdateBookingStatusRequestDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.accomodationbooking.AccommodationBookingResponseDTO;
 
 public interface AccommodationBookingRestService {
@@ -13,5 +14,8 @@ public interface AccommodationBookingRestService {
     AccommodationBookingResponseDTO getBookingByID(String id);
     AccommodationBookingResponseDTO createNewBooking(CreateAccomodationBookingRequestDTO booking);
     AccommodationBookingResponseDTO updateBooking(UpdateAccomodationBookingRequestDTO booking);
+    AccommodationBookingResponseDTO payBooking(UpdateBookingStatusRequestDTO request);
+    AccommodationBookingResponseDTO cancelBooking(UpdateBookingStatusRequestDTO request);
+    AccommodationBookingResponseDTO refundBooking(UpdateBookingStatusRequestDTO request);
     void updateBookingStatuses();
 }

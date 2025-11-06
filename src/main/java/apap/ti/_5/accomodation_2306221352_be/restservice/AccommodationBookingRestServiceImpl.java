@@ -1,11 +1,14 @@
 package apap.ti._5.accomodation_2306221352_be.restservice;
 
 import apap.ti._5.accomodation_2306221352_be.model.AccommodationBooking;
+import apap.ti._5.accomodation_2306221352_be.model.Property;
 import apap.ti._5.accomodation_2306221352_be.model.Room;
 import apap.ti._5.accomodation_2306221352_be.repository.AccommodationBookingRepository;
+import apap.ti._5.accomodation_2306221352_be.repository.PropertyRepository;
 import apap.ti._5.accomodation_2306221352_be.repository.RoomRepository;
 import apap.ti._5.accomodation_2306221352_be.restdto.request.accomodationbooking.CreateAccomodationBookingRequestDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.request.accomodationbooking.UpdateAccomodationBookingRequestDTO;
+import apap.ti._5.accomodation_2306221352_be.restdto.request.accomodationbooking.UpdateBookingStatusRequestDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.accomodationbooking.AccommodationBookingResponseDTO;
 import lombok.RequiredArgsConstructor;
 
@@ -26,6 +29,9 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
 
     @Autowired
     private RoomRepository roomRepository;
+
+    @Autowired
+    private PropertyRepository propertyRepository;
 
     public long countAllBookings() {
         return bookingRepository.count();
@@ -298,6 +304,128 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
                 bookingRepository.save(booking);
             }
         }
+    }
+
+    @Override
+    public AccommodationBookingResponseDTO payBooking(UpdateBookingStatusRequestDTO request) {
+        // Validasi booking exists
+        AccommodationBooking booking = bookingRepository.findById(request.getBookingID()).orElse(null);
+        if (booking == null) {
+            throw new IllegalArgumentException("Booking not found with ID: " + request.getBookingID());
+        }
+
+        // Validasi hanya status 0 atau ada extra pay yang bisa dipay
+        if (booking.getStatus() != 0 && (booking.getExtraPay() == 0)) {
+            throw new IllegalArgumentException("Booking cannot be paid. Invalid status or no payment required");
+        }
+
+        // Get property untuk update income
+        Property property = booking.getRoom().getRoomType().getProperty();
+
+        // Hitung income yang ditambahkan
+        long incomeToAdd = booking.getTotalPrice();
+        if (booking.getExtraPay() > 0) {
+            incomeToAdd = booking.getExtraPay();
+            booking.setExtraPay(0L); // Reset extra pay
+        }
+
+        // Update booking status
+        booking.setStatus(1); // Payment Confirmed
+        booking.setUpdatedAt(LocalDateTime.now());
+
+        // Update property income
+        long currentIncome = property.getIncome() > 0 ? property.getIncome() : 0;
+        property.setIncome((int)(currentIncome + incomeToAdd));
+        property.setUpdatedAt(LocalDateTime.now());
+
+        // Save updates
+        AccommodationBooking updatedBooking = bookingRepository.save(booking);
+        propertyRepository.save(property);
+
+        return convertToDetailDTO(updatedBooking);
+    }
+
+    @Override
+    public AccommodationBookingResponseDTO cancelBooking(UpdateBookingStatusRequestDTO request) {
+        // Validasi booking exists
+        AccommodationBooking booking = bookingRepository.findById(request.getBookingID()).orElse(null);
+        if (booking == null) {
+            throw new IllegalArgumentException("Booking not found with ID: " + request.getBookingID());
+        }
+
+        // Validasi hanya status 0, 1, 3 yang bisa dibatalkan
+        if (booking.getStatus() != 0 && booking.getStatus() != 1 && booking.getStatus() != 3) {
+            throw new IllegalArgumentException("Only bookings with status 'Waiting for Payment', 'Payment Confirmed', or 'Cancelled' can be cancelled");
+        }
+
+        // Get property untuk update income
+        Property property = booking.getRoom().getRoomType().getProperty();
+        long currentIncome = property.getIncome() > 0 ? property.getIncome() : 0;
+
+        // Calculate income adjustment based on status
+        long incomeToDeduct = 0;
+        if (booking.getStatus() == 0) {
+            // Status Pending: only deduct if has extra pay
+            if (booking.getExtraPay() > 0) {
+                incomeToDeduct = booking.getTotalPrice() - booking.getExtraPay();
+            }
+        } else if (booking.getStatus() == 1) {
+            // Status Confirmed: deduct total price
+            incomeToDeduct = booking.getTotalPrice();
+        } else if (booking.getStatus() == 3) {
+            // Status Cancelled: deduct total price and refund
+            incomeToDeduct = booking.getTotalPrice();
+            if (booking.getRefund() > 0) {
+                incomeToDeduct += booking.getRefund();
+            }
+        }
+
+        // Update booking status
+        booking.setStatus(3); // Cancelled
+        booking.setDeletedAt(LocalDateTime.now());
+        booking.setUpdatedAt(LocalDateTime.now());
+
+        // Update property income
+        property.setIncome(Math.max(0, (int)(currentIncome - incomeToDeduct)));
+        property.setUpdatedAt(LocalDateTime.now());
+
+        // Save updates
+        AccommodationBooking updatedBooking = bookingRepository.save(booking);
+        propertyRepository.save(property);
+
+        return convertToDetailDTO(updatedBooking);
+    }
+
+    @Override
+    public AccommodationBookingResponseDTO refundBooking(UpdateBookingStatusRequestDTO request) {
+        // Validasi booking exists
+        AccommodationBooking booking = bookingRepository.findById(request.getBookingID()).orElse(null);
+        if (booking == null) {
+            throw new IllegalArgumentException("Booking not found with ID: " + request.getBookingID());
+        }
+
+        // Validasi ada refund amount
+        if (booking.getRefund() == 0) {
+            throw new IllegalArgumentException("No refund amount available for this booking");
+        }
+
+        // Get property untuk update income
+        Property property = booking.getRoom().getRoomType().getProperty();
+        long currentIncome = property.getIncome() > 0 ? property.getIncome() : 0;
+
+        // Deduct refund from property income
+        property.setIncome(Math.max(0, (int)(currentIncome - booking.getRefund())));
+        property.setUpdatedAt(LocalDateTime.now());
+
+        // Reset refund amount
+        booking.setRefund(0L);
+        booking.setUpdatedAt(LocalDateTime.now());
+
+        // Save updates
+        AccommodationBooking updatedBooking = bookingRepository.save(booking);
+        propertyRepository.save(property);
+
+        return convertToDetailDTO(updatedBooking);
     }
 
     private String generateBookingID(String roomID, LocalDateTime bookingDateTime) {

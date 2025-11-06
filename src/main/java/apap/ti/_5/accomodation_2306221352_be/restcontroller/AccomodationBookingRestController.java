@@ -20,6 +20,7 @@ import apap.ti._5.accomodation_2306221352_be.model.Room;
 import apap.ti._5.accomodation_2306221352_be.repository.RoomRepository;
 import apap.ti._5.accomodation_2306221352_be.restdto.request.accomodationbooking.CreateAccomodationBookingRequestDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.request.accomodationbooking.UpdateAccomodationBookingRequestDTO;
+import apap.ti._5.accomodation_2306221352_be.restdto.request.accomodationbooking.UpdateBookingStatusRequestDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.BaseResponseDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.accomodationbooking.AccommodationBookingResponseDTO;
 import apap.ti._5.accomodation_2306221352_be.restservice.AccommodationBookingRestService;
@@ -38,7 +39,9 @@ public class AccomodationBookingRestController {
     public static final String CREATE_BOOKING = BASE_URL + "/create";
     public static final String CREATE_BOOKING_WITH_ROOM = BASE_URL + "/create/{roomId}";
     public static final String UPDATE_BOOKING = BASE_URL + "/update";
-    public static final String DELETE_BOOKING = BASE_URL + "/delete/{id}";
+    public static final String PAY_BOOKING = BASE_URL + "/status/pay";
+    public static final String CANCEL_BOOKING = BASE_URL + "/status/cancel";
+    public static final String REFUND_BOOKING = BASE_URL + "/status/refund";
 
     @GetMapping(BASE_URL)
     public ResponseEntity<BaseResponseDTO<List<AccommodationBookingResponseDTO>>> getAllBookings(
@@ -201,6 +204,126 @@ public class AccomodationBookingRestController {
         } catch (Exception e) {
             baseResponseDTO.setStatus(HttpStatus.INTERNAL_SERVER_ERROR.value());
             baseResponseDTO.setMessage("Error updating booking: " + e.getMessage());
+            baseResponseDTO.setTimestamp(new Date());
+            return new ResponseEntity<>(baseResponseDTO, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @PostMapping(PAY_BOOKING)
+    public ResponseEntity<BaseResponseDTO<AccommodationBookingResponseDTO>> payBooking(
+            @Valid @RequestBody UpdateBookingStatusRequestDTO request,
+            BindingResult bindingResult) {
+        
+        var baseResponseDTO = new BaseResponseDTO<AccommodationBookingResponseDTO>();
+
+        if (bindingResult.hasErrors()) {
+            StringBuilder errorMessages = new StringBuilder();
+            bindingResult.getAllErrors().forEach(error -> 
+                errorMessages.append(error.getDefaultMessage()).append("; ")
+            );
+            
+            baseResponseDTO.setStatus(HttpStatus.BAD_REQUEST.value());
+            baseResponseDTO.setMessage(errorMessages.toString());
+            baseResponseDTO.setTimestamp(new Date());
+            return new ResponseEntity<>(baseResponseDTO, HttpStatus.BAD_REQUEST);
+        }
+
+        try {
+            AccommodationBookingResponseDTO booking = bookingRestService.payBooking(request);
+            
+            baseResponseDTO.setStatus(HttpStatus.OK.value());
+            baseResponseDTO.setMessage("Payment confirmed successfully");
+            baseResponseDTO.setTimestamp(new Date());
+            baseResponseDTO.setData(booking);
+            return new ResponseEntity<>(baseResponseDTO, HttpStatus.OK);
+        } catch (IllegalArgumentException e) {
+            baseResponseDTO.setStatus(HttpStatus.BAD_REQUEST.value());
+            baseResponseDTO.setMessage(e.getMessage());
+            baseResponseDTO.setTimestamp(new Date());
+            return new ResponseEntity<>(baseResponseDTO, HttpStatus.BAD_REQUEST);
+        } catch (Exception e) {
+            baseResponseDTO.setStatus(HttpStatus.INTERNAL_SERVER_ERROR.value());
+            baseResponseDTO.setMessage("Error processing payment: " + e.getMessage());
+            baseResponseDTO.setTimestamp(new Date());
+            return new ResponseEntity<>(baseResponseDTO, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @PostMapping(CANCEL_BOOKING)
+    public ResponseEntity<BaseResponseDTO<AccommodationBookingResponseDTO>> cancelBooking(
+            @Valid @RequestBody UpdateBookingStatusRequestDTO request,
+            BindingResult bindingResult) {
+        
+        var baseResponseDTO = new BaseResponseDTO<AccommodationBookingResponseDTO>();
+
+        if (bindingResult.hasErrors()) {
+            StringBuilder errorMessages = new StringBuilder();
+            bindingResult.getAllErrors().forEach(error -> 
+                errorMessages.append(error.getDefaultMessage()).append("; ")
+            );
+            
+            baseResponseDTO.setStatus(HttpStatus.BAD_REQUEST.value());
+            baseResponseDTO.setMessage(errorMessages.toString());
+            baseResponseDTO.setTimestamp(new Date());
+            return new ResponseEntity<>(baseResponseDTO, HttpStatus.BAD_REQUEST);
+        }
+
+        try {
+            AccommodationBookingResponseDTO booking = bookingRestService.cancelBooking(request);
+            
+            baseResponseDTO.setStatus(HttpStatus.OK.value());
+            baseResponseDTO.setMessage("Booking cancelled successfully");
+            baseResponseDTO.setTimestamp(new Date());
+            baseResponseDTO.setData(booking);
+            return new ResponseEntity<>(baseResponseDTO, HttpStatus.OK);
+        } catch (IllegalArgumentException e) {
+            baseResponseDTO.setStatus(HttpStatus.BAD_REQUEST.value());
+            baseResponseDTO.setMessage(e.getMessage());
+            baseResponseDTO.setTimestamp(new Date());
+            return new ResponseEntity<>(baseResponseDTO, HttpStatus.BAD_REQUEST);
+        } catch (Exception e) {
+            baseResponseDTO.setStatus(HttpStatus.INTERNAL_SERVER_ERROR.value());
+            baseResponseDTO.setMessage("Error cancelling booking: " + e.getMessage());
+            baseResponseDTO.setTimestamp(new Date());
+            return new ResponseEntity<>(baseResponseDTO, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @PostMapping(REFUND_BOOKING)
+    public ResponseEntity<BaseResponseDTO<AccommodationBookingResponseDTO>> refundBooking(
+            @Valid @RequestBody UpdateBookingStatusRequestDTO request,
+            BindingResult bindingResult) {
+        
+        var baseResponseDTO = new BaseResponseDTO<AccommodationBookingResponseDTO>();
+
+        if (bindingResult.hasErrors()) {
+            StringBuilder errorMessages = new StringBuilder();
+            bindingResult.getAllErrors().forEach(error -> 
+                errorMessages.append(error.getDefaultMessage()).append("; ")
+            );
+            
+            baseResponseDTO.setStatus(HttpStatus.BAD_REQUEST.value());
+            baseResponseDTO.setMessage(errorMessages.toString());
+            baseResponseDTO.setTimestamp(new Date());
+            return new ResponseEntity<>(baseResponseDTO, HttpStatus.BAD_REQUEST);
+        }
+
+        try {
+            AccommodationBookingResponseDTO booking = bookingRestService.refundBooking(request);
+            
+            baseResponseDTO.setStatus(HttpStatus.OK.value());
+            baseResponseDTO.setMessage("Refund processed successfully");
+            baseResponseDTO.setTimestamp(new Date());
+            baseResponseDTO.setData(booking);
+            return new ResponseEntity<>(baseResponseDTO, HttpStatus.OK);
+        } catch (IllegalArgumentException e) {
+            baseResponseDTO.setStatus(HttpStatus.BAD_REQUEST.value());
+            baseResponseDTO.setMessage(e.getMessage());
+            baseResponseDTO.setTimestamp(new Date());
+            return new ResponseEntity<>(baseResponseDTO, HttpStatus.BAD_REQUEST);
+        } catch (Exception e) {
+            baseResponseDTO.setStatus(HttpStatus.INTERNAL_SERVER_ERROR.value());
+            baseResponseDTO.setMessage("Error processing refund: " + e.getMessage());
             baseResponseDTO.setTimestamp(new Date());
             return new ResponseEntity<>(baseResponseDTO, HttpStatus.INTERNAL_SERVER_ERROR);
         }
