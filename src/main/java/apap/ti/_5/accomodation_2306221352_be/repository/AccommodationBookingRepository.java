@@ -72,4 +72,14 @@ public interface AccommodationBookingRepository extends JpaRepository<Accommodat
            "AND ab.status IN (0, 3) " +
            "AND ab.checkInDate <= :currentDate")
        List<AccommodationBooking> findBookingsToCancel(@Param("currentDate") LocalDateTime currentDate);
+
+       @Query("SELECT ab FROM AccommodationBooking ab " +
+           "WHERE ab.room.roomID = :roomID " +
+           "AND ab.checkInDate < :checkOutDate " +
+           "AND ab.checkOutDate > :checkInDate " +
+           "AND ab.status IN (0, 1, 4) " +
+           "AND ab.deletedAt IS NULL")
+       List<AccommodationBooking> findConflictingBookings(@Param("roomID") String roomID,
+                                                        @Param("checkInDate") LocalDateTime checkInDate,
+                                                        @Param("checkOutDate") LocalDateTime checkOutDate);
 }

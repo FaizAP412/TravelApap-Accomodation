@@ -6,24 +6,37 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import apap.ti._5.accomodation_2306221352_be.model.Room;
+import apap.ti._5.accomodation_2306221352_be.repository.RoomRepository;
+import apap.ti._5.accomodation_2306221352_be.restdto.request.accomodationbooking.CreateAccomodationBookingRequestDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.BaseResponseDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.accomodationbooking.AccommodationBookingResponseDTO;
 import apap.ti._5.accomodation_2306221352_be.restservice.AccommodationBookingRestService;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api")
 public class AccomodationBookingRestController {
     @Autowired
     private AccommodationBookingRestService bookingRestService;
+    @Autowired
+    private RoomRepository roomRepository;
 
     public static final String BASE_URL = "/bookings";
     public static final String DETAIL_BOOKING = BASE_URL + "/{id}";
+    public static final String CREATE_BOOKING = BASE_URL + "/create";
+    public static final String CREATE_BOOKING_WITH_ROOM = BASE_URL + "/create/{roomId}";
+    public static final String UPDATE_BOOKING = BASE_URL + "/update/{id}";
+    public static final String DELETE_BOOKING = BASE_URL + "/delete/{id}";
 
     @GetMapping(BASE_URL)
     public ResponseEntity<BaseResponseDTO<List<AccommodationBookingResponseDTO>>> getAllBookings(
@@ -80,5 +93,74 @@ public class AccomodationBookingRestController {
         }
 
         return new ResponseEntity<>(baseResponseDTO, HttpStatus.OK);
+    }
+
+    @PostMapping(CREATE_BOOKING)
+    public ResponseEntity<BaseResponseDTO<AccommodationBookingResponseDTO>> createBooking(
+            @Valid @RequestBody CreateAccomodationBookingRequestDTO request,
+            BindingResult bindingResult) {
+        
+        var baseResponseDTO = new BaseResponseDTO<AccommodationBookingResponseDTO>();
+
+        if (bindingResult.hasErrors()) {
+            StringBuilder errorMessages = new StringBuilder();
+            bindingResult.getAllErrors().forEach(error -> 
+                errorMessages.append(error.getDefaultMessage()).append("; ")
+            );
+            
+            baseResponseDTO.setStatus(HttpStatus.BAD_REQUEST.value());
+            baseResponseDTO.setMessage(errorMessages.toString());
+            baseResponseDTO.setTimestamp(new Date());
+            return new ResponseEntity<>(baseResponseDTO, HttpStatus.BAD_REQUEST);
+        }
+
+        try {
+            AccommodationBookingResponseDTO booking = bookingRestService.createNewBooking(request);
+            
+            baseResponseDTO.setStatus(HttpStatus.CREATED.value());
+            baseResponseDTO.setMessage("Booking created successfully");
+            baseResponseDTO.setTimestamp(new Date());
+            baseResponseDTO.setData(booking);
+            return new ResponseEntity<>(baseResponseDTO, HttpStatus.CREATED);
+        } catch (IllegalArgumentException e) {
+            baseResponseDTO.setStatus(HttpStatus.BAD_REQUEST.value());
+            baseResponseDTO.setMessage(e.getMessage());
+            baseResponseDTO.setTimestamp(new Date());
+            return new ResponseEntity<>(baseResponseDTO, HttpStatus.BAD_REQUEST);
+        } catch (Exception e) {
+            baseResponseDTO.setStatus(HttpStatus.INTERNAL_SERVER_ERROR.value());
+            baseResponseDTO.setMessage("Error creating booking: " + e.getMessage());
+            baseResponseDTO.setTimestamp(new Date());
+            return new ResponseEntity<>(baseResponseDTO, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @GetMapping(CREATE_BOOKING_WITH_ROOM)
+    public ResponseEntity<BaseResponseDTO<Object>> getBookingCreateFormWithRoom(
+            @PathVariable String roomID) {
+        
+        var baseResponseDTO = new BaseResponseDTO<Object>();
+        
+        try {
+            Room room = roomRepository.findById(roomID).orElse(null);
+            if (room == null) {
+                baseResponseDTO.setStatus(HttpStatus.NOT_FOUND.value());
+                baseResponseDTO.setMessage("Room not found");
+                baseResponseDTO.setTimestamp(new Date());
+                return new ResponseEntity<>(baseResponseDTO, HttpStatus.NOT_FOUND);
+            }
+            
+            // Return prefilled data
+            baseResponseDTO.setStatus(HttpStatus.OK.value());
+            baseResponseDTO.setMessage("Booking form data retrieved");
+            baseResponseDTO.setTimestamp(new Date());
+            baseResponseDTO.setData(room);
+            return new ResponseEntity<>(baseResponseDTO, HttpStatus.OK);
+        } catch (Exception e) {
+            baseResponseDTO.setStatus(HttpStatus.INTERNAL_SERVER_ERROR.value());
+            baseResponseDTO.setMessage("Error: " + e.getMessage());
+            baseResponseDTO.setTimestamp(new Date());
+            return new ResponseEntity<>(baseResponseDTO, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
     }
 }
