@@ -10,6 +10,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import apap.ti._5.accomodation_2306221352_be.model.Room;
 import apap.ti._5.accomodation_2306221352_be.repository.RoomRepository;
 import apap.ti._5.accomodation_2306221352_be.restdto.request.accomodationbooking.CreateAccomodationBookingRequestDTO;
+import apap.ti._5.accomodation_2306221352_be.restdto.request.accomodationbooking.UpdateAccomodationBookingRequestDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.BaseResponseDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.accomodationbooking.AccommodationBookingResponseDTO;
 import apap.ti._5.accomodation_2306221352_be.restservice.AccommodationBookingRestService;
@@ -35,7 +37,7 @@ public class AccomodationBookingRestController {
     public static final String DETAIL_BOOKING = BASE_URL + "/{id}";
     public static final String CREATE_BOOKING = BASE_URL + "/create";
     public static final String CREATE_BOOKING_WITH_ROOM = BASE_URL + "/create/{roomId}";
-    public static final String UPDATE_BOOKING = BASE_URL + "/update/{id}";
+    public static final String UPDATE_BOOKING = BASE_URL + "/update";
     public static final String DELETE_BOOKING = BASE_URL + "/delete/{id}";
 
     @GetMapping(BASE_URL)
@@ -159,6 +161,46 @@ public class AccomodationBookingRestController {
         } catch (Exception e) {
             baseResponseDTO.setStatus(HttpStatus.INTERNAL_SERVER_ERROR.value());
             baseResponseDTO.setMessage("Error: " + e.getMessage());
+            baseResponseDTO.setTimestamp(new Date());
+            return new ResponseEntity<>(baseResponseDTO, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @PutMapping(UPDATE_BOOKING)
+    public ResponseEntity<BaseResponseDTO<AccommodationBookingResponseDTO>> updateBooking(
+            @Valid @RequestBody UpdateAccomodationBookingRequestDTO request,
+            BindingResult bindingResult) {
+        
+        var baseResponseDTO = new BaseResponseDTO<AccommodationBookingResponseDTO>();
+
+        if (bindingResult.hasErrors()) {
+            StringBuilder errorMessages = new StringBuilder();
+            bindingResult.getAllErrors().forEach(error -> 
+                errorMessages.append(error.getDefaultMessage()).append("; ")
+            );
+            
+            baseResponseDTO.setStatus(HttpStatus.BAD_REQUEST.value());
+            baseResponseDTO.setMessage(errorMessages.toString());
+            baseResponseDTO.setTimestamp(new Date());
+            return new ResponseEntity<>(baseResponseDTO, HttpStatus.BAD_REQUEST);
+        }
+
+        try {
+            AccommodationBookingResponseDTO booking = bookingRestService.updateBooking(request);
+            
+            baseResponseDTO.setStatus(HttpStatus.OK.value());
+            baseResponseDTO.setMessage("Booking updated successfully");
+            baseResponseDTO.setTimestamp(new Date());
+            baseResponseDTO.setData(booking);
+            return new ResponseEntity<>(baseResponseDTO, HttpStatus.OK);
+        } catch (IllegalArgumentException e) {
+            baseResponseDTO.setStatus(HttpStatus.BAD_REQUEST.value());
+            baseResponseDTO.setMessage(e.getMessage());
+            baseResponseDTO.setTimestamp(new Date());
+            return new ResponseEntity<>(baseResponseDTO, HttpStatus.BAD_REQUEST);
+        } catch (Exception e) {
+            baseResponseDTO.setStatus(HttpStatus.INTERNAL_SERVER_ERROR.value());
+            baseResponseDTO.setMessage("Error updating booking: " + e.getMessage());
             baseResponseDTO.setTimestamp(new Date());
             return new ResponseEntity<>(baseResponseDTO, HttpStatus.INTERNAL_SERVER_ERROR);
         }

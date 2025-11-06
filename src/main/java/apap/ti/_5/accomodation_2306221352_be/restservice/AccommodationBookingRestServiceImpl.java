@@ -5,6 +5,7 @@ import apap.ti._5.accomodation_2306221352_be.model.Room;
 import apap.ti._5.accomodation_2306221352_be.repository.AccommodationBookingRepository;
 import apap.ti._5.accomodation_2306221352_be.repository.RoomRepository;
 import apap.ti._5.accomodation_2306221352_be.restdto.request.accomodationbooking.CreateAccomodationBookingRequestDTO;
+import apap.ti._5.accomodation_2306221352_be.restdto.request.accomodationbooking.UpdateAccomodationBookingRequestDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.accomodationbooking.AccommodationBookingResponseDTO;
 import lombok.RequiredArgsConstructor;
 
@@ -153,6 +154,123 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
         AccommodationBooking savedBooking = bookingRepository.save(booking);
 
         return convertToDetailDTO(savedBooking);
+    }
+
+    @Override
+    public AccommodationBookingResponseDTO updateBooking(UpdateAccomodationBookingRequestDTO request) {
+        // Validasi booking exists
+        AccommodationBooking booking = bookingRepository.findById(request.getBookingID()).orElse(null);
+        if (booking == null) {
+            throw new IllegalArgumentException("Booking not found with ID: " + request.getBookingID());
+        }
+
+        // Validasi only status 0 (Waiting for Payment) atau 1 (Payment Confirmed) dapat diupdate
+        if (booking.getStatus() != 0 && booking.getStatus() != 1) {
+            throw new IllegalArgumentException("Only bookings with status 'Waiting for Payment' or 'Payment Confirmed' can be updated");
+        }
+
+        // Validasi tidak ada extra pay atau refund
+        if (booking.getExtraPay() > 0 || booking.getRefund() > 0) {
+            throw new IllegalArgumentException("Cannot update booking with extra payment or refund");
+        }
+
+        // Validasi room exists
+        Room newRoom = roomRepository.findById(request.getRoomID()).orElse(null);
+        if (newRoom == null) {
+            throw new IllegalArgumentException("Room not found with ID: " + request.getRoomID());
+        }
+
+        LocalDateTime checkInDateTime = request.getCheckInDate().atTime(14, 0, 0);
+        LocalDateTime checkOutDateTime = request.getCheckOutDate().atTime(12, 0, 0);
+
+        // Validasi check-out tidak boleh lebih awal dari check-in
+        if (checkOutDateTime.isBefore(checkInDateTime) || checkOutDateTime.isEqual(checkInDateTime)) {
+            throw new IllegalArgumentException("Check-out date must be after check-in date. Minimum 1 day booking required");
+        }
+
+        // Validasi check-in tidak boleh sebelum hari ini
+        LocalDateTime now = LocalDateTime.now();
+        if (checkInDateTime.isBefore(now)) {
+            throw new IllegalArgumentException("Check-in date cannot be in the past");
+        }
+
+        // Validasi tidak ada conflict dengan booking lain (exclude current booking)
+        List<AccommodationBooking> conflicts = bookingRepository.findConflictingBookings(
+            request.getRoomID(),
+            checkInDateTime,
+            checkOutDateTime
+        );
+        // Filter out current booking from conflicts
+        conflicts = conflicts.stream()
+                .filter(b -> !b.getBookingID().equals(request.getBookingID()))
+                .collect(java.util.stream.Collectors.toList());
+        
+        if (!conflicts.isEmpty()) {
+            throw new IllegalArgumentException("Room is already booked during this period");
+        }
+
+        // Validasi tidak ada conflict dengan jadwal maintenance
+        if (newRoom.getMaintenanceStart() != null && newRoom.getMaintenanceEnd() != null) {
+            if ((checkInDateTime.isBefore(newRoom.getMaintenanceEnd()) && checkOutDateTime.isAfter(newRoom.getMaintenanceStart()))) {
+                throw new IllegalArgumentException("Room is under maintenance during this period");
+            }
+        }
+
+        // Validasi capacity tidak boleh melebihi room type capacity
+        if (request.getCapacity() > newRoom.getRoomType().getCapacity()) {
+            throw new IllegalArgumentException("Capacity exceeds room type maximum capacity of " + newRoom.getRoomType().getCapacity());
+        }
+
+        // Hitung total days baru
+        int totalDaysNew = (int) java.time.temporal.ChronoUnit.DAYS.between(checkInDateTime.toLocalDate(), checkOutDateTime.toLocalDate());
+
+        // Hitung total price baru
+        long pricePerDay = newRoom.getRoomType().getPrice();
+        long totalPriceNew = pricePerDay * totalDaysNew;
+        
+        boolean breakfastNew = request.getIsBreakfast();
+
+        // Add breakfast cost untuk hari-hari baru
+        if (breakfastNew) {
+            totalPriceNew += 50000L * totalDaysNew;
+        }
+
+        long totalPriceOld = booking.getTotalPrice();
+
+        // Hitung extra pay atau refund
+        long extraPayAmount = 0L;
+        long refundAmount = 0L;
+
+        if (totalPriceNew > totalPriceOld) {
+            // Harga naik = ada extra pay
+            extraPayAmount = totalPriceNew - totalPriceOld;
+            refundAmount = 0L;
+        } else if (totalPriceNew < totalPriceOld) {
+            // Harga turun = ada refund
+            refundAmount = totalPriceOld - totalPriceNew;
+            extraPayAmount = 0L;
+        } else {
+            // Harga sama
+            extraPayAmount = 0L;
+            refundAmount = 0L;
+        }
+
+        // Update booking
+        booking.setCheckInDate(checkInDateTime);
+        booking.setCheckOutDate(checkOutDateTime);
+        booking.setTotalDays(totalDaysNew);
+        booking.setTotalPrice(totalPriceNew);
+        booking.setBreakfast(breakfastNew);
+        booking.setCapacity(request.getCapacity());
+        booking.setCustomerID(request.getCustomerID());
+        booking.setRoom(newRoom);
+        booking.setRefund(refundAmount);
+        booking.setExtraPay(extraPayAmount);
+        booking.setUpdatedAt(LocalDateTime.now());
+
+        AccommodationBooking updatedBooking = bookingRepository.save(booking);
+
+        return convertToDetailDTO(updatedBooking);
     }
 
     @Override
