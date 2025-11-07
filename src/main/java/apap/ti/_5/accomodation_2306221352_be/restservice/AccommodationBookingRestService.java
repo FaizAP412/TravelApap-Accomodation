@@ -6,6 +6,7 @@ import apap.ti._5.accomodation_2306221352_be.restdto.request.accomodationbooking
 import apap.ti._5.accomodation_2306221352_be.restdto.request.accomodationbooking.UpdateAccomodationBookingRequestDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.request.accomodationbooking.UpdateBookingStatusRequestDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.accomodationbooking.AccommodationBookingResponseDTO;
+import apap.ti._5.accomodation_2306221352_be.restdto.response.accomodationbooking.BookingChartResponseDTO;
 
 public interface AccommodationBookingRestService {
     long countAllBookings();
@@ -17,5 +18,6 @@ public interface AccommodationBookingRestService {
     AccommodationBookingResponseDTO payBooking(UpdateBookingStatusRequestDTO request);
     AccommodationBookingResponseDTO cancelBooking(UpdateBookingStatusRequestDTO request);
     AccommodationBookingResponseDTO refundBooking(UpdateBookingStatusRequestDTO request);
+    BookingChartResponseDTO getRevenueChart(Integer month, Integer year);
     void updateBookingStatuses();
 }

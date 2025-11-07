@@ -10,6 +10,8 @@ import apap.ti._5.accomodation_2306221352_be.restdto.request.accomodationbooking
 import apap.ti._5.accomodation_2306221352_be.restdto.request.accomodationbooking.UpdateAccomodationBookingRequestDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.request.accomodationbooking.UpdateBookingStatusRequestDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.accomodationbooking.AccommodationBookingResponseDTO;
+import apap.ti._5.accomodation_2306221352_be.restdto.response.accomodationbooking.BookingChartResponseDTO;
+import apap.ti._5.accomodation_2306221352_be.restdto.response.property.PropertyRevenueResponseDTO;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -426,6 +428,41 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
         propertyRepository.save(property);
 
         return convertToDetailDTO(updatedBooking);
+    }
+
+    @Override
+    public BookingChartResponseDTO getRevenueChart(Integer month, Integer year) {
+        // Validasi month dan year
+        if (month == null || month < 1 || month > 12) {
+            month = LocalDateTime.now().getMonthValue();
+        }
+        if (year == null || year < 2000) {
+            year = LocalDateTime.now().getYear();
+        }
+
+        // Get revenue data from database
+        List<Object[]> revenueData = bookingRepository.getRevenueByPropertyPerMonth(month, year);
+
+        // Convert Object[] to PropertyRevenueDTO
+        List<PropertyRevenueResponseDTO> propertyRevenues = revenueData.stream()
+                .map(row -> PropertyRevenueResponseDTO.builder()
+                        .propertyID((String) row[0])
+                        .propertyName((String) row[1])
+                        .revenue(((Number) row[2]).longValue())
+                        .build())
+                .collect(java.util.stream.Collectors.toList());
+
+        // Calculate total revenue
+        Long totalRevenue = propertyRevenues.stream()
+                .mapToLong(PropertyRevenueResponseDTO::getRevenue)
+                .sum();
+
+        return BookingChartResponseDTO.builder()
+                .month(month)
+                .year(year)
+                .propertyRevenues(propertyRevenues)
+                .totalRevenue(totalRevenue)
+                .build();
     }
 
     private String generateBookingID(String roomID, LocalDateTime bookingDateTime) {
