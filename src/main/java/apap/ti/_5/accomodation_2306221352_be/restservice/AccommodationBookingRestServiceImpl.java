@@ -282,33 +282,6 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
     }
 
     @Override
-    public void updateBookingStatuses() {
-        LocalDateTime now = LocalDateTime.now();
-        
-        // 1. Update Confirmed bookings (status=1) to Done (status=2) if check-in date has passed
-        List<AccommodationBooking> confirmedBookings = bookingRepository.findBookingsNeedingStatusUpdate(now);
-        for (AccommodationBooking booking : confirmedBookings) {
-            if (booking.getStatus() == 1) {
-                booking.setStatus(2); // Set to Done
-                booking.setUpdatedAt(LocalDateTime.now());
-                bookingRepository.save(booking);
-            }
-        }
-        
-        // 2. Cancel bookings with status 0 (Pending) or 3 (already cancelled but not processed)
-        //    if check-in date has passed
-        List<AccommodationBooking> bookingsToCancel = bookingRepository.findBookingsToCancel(now);
-        for (AccommodationBooking booking : bookingsToCancel) {
-            if (booking.getStatus() == 0 || booking.getStatus() == 3) {
-                booking.setStatus(3); // Set to Cancelled
-                booking.setUpdatedAt(LocalDateTime.now());
-                booking.setDeletedAt(LocalDateTime.now()); // Soft delete
-                bookingRepository.save(booking);
-            }
-        }
-    }
-
-    @Override
     public AccommodationBookingResponseDTO payBooking(UpdateBookingStatusRequestDTO request) {
         // Validasi booking exists
         AccommodationBooking booking = bookingRepository.findById(request.getBookingID()).orElse(null);
@@ -316,27 +289,38 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
             throw new IllegalArgumentException("Booking not found with ID: " + request.getBookingID());
         }
 
-        // Validasi hanya status 0 atau ada extra pay yang bisa dipay
-        if (booking.getStatus() != 0 && (booking.getExtraPay() == 0)) {
+        // Validasi hanya status 0 atau status 1 dengan extra pay yang bisa dipay
+        if (booking.getStatus() == 0) {
+            // Status 0: bisa dibayar (dengan atau tanpa extra pay)
+            // OK
+        } else if (booking.getStatus() == 1 && booking.getExtraPay() > 0) {
+            // Status 1 dengan extra pay: bisa bayar extra pay
+            // OK
+        } else {
             throw new IllegalArgumentException("Booking cannot be paid. Invalid status or no payment required");
         }
 
         // Get property untuk update income
         Property property = booking.getRoom().getRoomType().getProperty();
+        long currentIncome = property.getIncome() > 0 ? property.getIncome() : 0;
 
         // Hitung income yang ditambahkan
-        long incomeToAdd = booking.getTotalPrice();
-        if (booking.getExtraPay() > 0) {
+        long incomeToAdd = 0;
+        
+        if (booking.getStatus() == 0) {
+            // Status 0: bayar full total price (termasuk extra pay jika ada)
+            incomeToAdd = booking.getTotalPrice();
+            booking.setStatus(1); // Change to Payment Confirmed
+        } else if (booking.getStatus() == 1 && booking.getExtraPay() > 0) {
+            // Status 1 dengan extra pay: hanya bayar extra pay
             incomeToAdd = booking.getExtraPay();
             booking.setExtraPay(0L); // Reset extra pay
+            // Status tetap 1
         }
 
-        // Update booking status
-        booking.setStatus(1); // Payment Confirmed
         booking.setUpdatedAt(LocalDateTime.now());
 
         // Update property income
-        long currentIncome = property.getIncome() > 0 ? property.getIncome() : 0;
         property.setIncome((int)(currentIncome + incomeToAdd));
         property.setUpdatedAt(LocalDateTime.now());
 
@@ -357,7 +341,7 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
 
         // Validasi hanya status 0, 1, 3 yang bisa dibatalkan
         if (booking.getStatus() != 0 && booking.getStatus() != 1 && booking.getStatus() != 3) {
-            throw new IllegalArgumentException("Only bookings with status 'Waiting for Payment', 'Payment Confirmed', or 'Cancelled' can be cancelled");
+            throw new IllegalArgumentException("Only bookings with status 'Waiting for Payment', 'Payment Confirmed', or 'Request Refund' can be cancelled");
         }
 
         // Get property untuk update income
@@ -366,16 +350,23 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
 
         // Calculate income adjustment based on status
         long incomeToDeduct = 0;
+        
         if (booking.getStatus() == 0) {
-            // Status Pending: only deduct if has extra pay
+            // Status 0 (Waiting for Payment):
+            // - Jika ada extra pay: deduct totalPrice dari yang dibayar (status 1) - extraPay
+            // - Jika tidak ada extra pay: tidak ada deduction (belum dibayar)
             if (booking.getExtraPay() > 0) {
-                incomeToDeduct = booking.getTotalPrice() - booking.getExtraPay();
+                // Ada extra pay dari update status 1
+                // Deduct: totalPrice sebelum (status 1) - extraPay
+                long oldTotalPrice = booking.getTotalPrice() - booking.getExtraPay();
+                incomeToDeduct = oldTotalPrice;
             }
+            // Jika tidak ada extra pay, income tidak berkurang (belum ada pembayaran)
         } else if (booking.getStatus() == 1) {
-            // Status Confirmed: deduct total price
+            // Status 1 (Payment Confirmed): deduct full totalPrice
             incomeToDeduct = booking.getTotalPrice();
         } else if (booking.getStatus() == 3) {
-            // Status Cancelled: deduct total price and refund
+            // Status 3 (Request Refund): deduct totalPrice + refund
             incomeToDeduct = booking.getTotalPrice();
             if (booking.getRefund() > 0) {
                 incomeToDeduct += booking.getRefund();
@@ -383,7 +374,7 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
         }
 
         // Update booking status
-        booking.setStatus(3); // Cancelled
+        booking.setStatus(2); // Changed to Cancelled (status 2)
         booking.setDeletedAt(LocalDateTime.now());
         booking.setUpdatedAt(LocalDateTime.now());
 
@@ -406,9 +397,13 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
             throw new IllegalArgumentException("Booking not found with ID: " + request.getBookingID());
         }
 
-        // Validasi ada refund amount
+        // Validasi ada refund amount dan status 3
         if (booking.getRefund() == 0) {
             throw new IllegalArgumentException("No refund amount available for this booking");
+        }
+        
+        if (booking.getStatus() != 3) {
+            throw new IllegalArgumentException("Only bookings with status 'Request Refund' can be refunded");
         }
 
         // Get property untuk update income
@@ -421,6 +416,7 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
 
         // Reset refund amount
         booking.setRefund(0L);
+        booking.setStatus(4); // Change to Done setelah refund
         booking.setUpdatedAt(LocalDateTime.now());
 
         // Save updates
@@ -428,6 +424,72 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
         propertyRepository.save(property);
 
         return convertToDetailDTO(updatedBooking);
+    }
+
+    @Override
+    public void updateBookingStatuses() {
+        LocalDateTime now = LocalDateTime.now();
+        
+        // 1. Update Confirmed bookings (status=1) to Done (status=4) jika check-in sudah terlewat
+        List<AccommodationBooking> confirmedBookings = bookingRepository.findBookingsNeedingStatusUpdate(now);
+        for (AccommodationBooking booking : confirmedBookings) {
+            if (booking.getStatus() == 1) {
+                booking.setStatus(4); // Change to Done
+                booking.setUpdatedAt(LocalDateTime.now());
+                bookingRepository.save(booking);
+            }
+        }
+        
+        // 2. Update Request Refund (status=3) to Done (status=4) jika check-in sudah terlewat
+        //    dan kurangi income dengan refund amount
+        List<AccommodationBooking> refundBookings = bookingRepository.findByStatusAndCheckInDateBefore(3, now);
+        for (AccommodationBooking booking : refundBookings) {
+            if (booking.getStatus() == 3 && booking.getDeletedAt() == null) {
+                Property property = booking.getRoom().getRoomType().getProperty();
+                long currentIncome = property.getIncome() > 0 ? property.getIncome() : 0;
+                
+                // Deduct refund from property income
+                if (booking.getRefund() > 0) {
+                    property.setIncome(Math.max(0, (int)(currentIncome - booking.getRefund())));
+                    property.setUpdatedAt(LocalDateTime.now());
+                    propertyRepository.save(property);
+                }
+                
+                booking.setStatus(4); // Change to Done
+                booking.setRefund(0L); // Refund sudah diproses
+                booking.setUpdatedAt(LocalDateTime.now());
+                bookingRepository.save(booking);
+            }
+        }
+        
+        // 3. Cancel bookings with status 0 (Pending) jika check-in sudah terlewat
+        List<AccommodationBooking> bookingsToCancel = bookingRepository.findBookingsToCancel(now);
+        for (AccommodationBooking booking : bookingsToCancel) {
+            if (booking.getStatus() == 0 && booking.getDeletedAt() == null) {
+                Property property = booking.getRoom().getRoomType().getProperty();
+                long currentIncome = property.getIncome() > 0 ? property.getIncome() : 0;
+                
+                // Jika ada extra pay (dari update status 1), deduct extra pay dari income
+                long incomeToDeduct = 0;
+                if (booking.getExtraPay() > 0) {
+                    // Ada extra pay: deduct harga lama (sebelum ada extra pay)
+                    long oldTotalPrice = booking.getTotalPrice() - booking.getExtraPay();
+                    incomeToDeduct = oldTotalPrice;
+                }
+                
+                // Update property income
+                if (incomeToDeduct > 0) {
+                    property.setIncome(Math.max(0, (int)(currentIncome - incomeToDeduct)));
+                    property.setUpdatedAt(LocalDateTime.now());
+                    propertyRepository.save(property);
+                }
+                
+                booking.setStatus(2); // Change to Cancelled
+                booking.setDeletedAt(LocalDateTime.now());
+                booking.setUpdatedAt(LocalDateTime.now());
+                bookingRepository.save(booking);
+            }
+        }
     }
 
     @Override

@@ -98,5 +98,8 @@ public interface AccommodationBookingRepository extends JpaRepository<Accommodat
               "GROUP BY p.property_id, p.property_name " +
               "ORDER BY revenue DESC",
               nativeQuery = true)
-       List<Object[]> getRevenueByPropertyPerMonth(@Param("month") Integer month, @Param("year") Integer year);                                                 
+       List<Object[]> getRevenueByPropertyPerMonth(@Param("month") Integer month, @Param("year") Integer year);  
+       
+       @Query("SELECT b FROM AccommodationBooking b WHERE b.status = :status AND b.checkInDate < :now AND b.deletedAt IS NULL")
+       List<AccommodationBooking> findByStatusAndCheckInDateBefore(@Param("status") Integer status, @Param("now") LocalDateTime now);
 }
