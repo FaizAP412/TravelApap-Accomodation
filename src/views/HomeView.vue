@@ -52,7 +52,7 @@
               See Properties
             </VButton>
           </RouterLink>
-          <RouterLink to="/booking" class="w-1/2">
+          <RouterLink to="/bookings" class="w-1/2">
             <VButton class="bg-blue-600 text-white hover:bg-blue-700">
               See Bookings
             </VButton>
