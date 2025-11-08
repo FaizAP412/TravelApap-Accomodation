@@ -1,5 +1,5 @@
 import axios, { AxiosError } from 'axios'
-import type { Property, BaseResponse, PropertyRequest, UpdatePropertyRequest, CreateRoomTypeRequest } from '@/interfaces/property.interface'
+import type { Property, BaseResponse, PropertyRequest, UpdatePropertyRequest, CreateRoomTypeRequest, CreateRoomMaintenanceRequest, RoomMaintenanceResponse } from '@/interfaces/property.interface'
 
 const basePropertyUrl = import.meta.env.VITE_API_URL + '/property'
 
@@ -188,6 +188,33 @@ export class PropertyService {
       const err = error as AxiosError<any>
       const errorMessage = err.response?.data?.message || err.message || 'Failed to add room types'
       console.error('❌ Failed to add room types:', errorMessage)
+      throw err
+    }
+  }
+
+  /**
+   * Create room maintenance schedule
+   * @param maintenanceRequest - Room maintenance data with start and end dates
+   * @returns Room maintenance response
+   * @throws AxiosError if creation fails
+   */
+  async createRoomMaintenance(maintenanceRequest: CreateRoomMaintenanceRequest): Promise<RoomMaintenanceResponse> {
+    try {
+      console.log('📤 Creating room maintenance:', JSON.stringify(maintenanceRequest, null, 2))
+
+      const response = await axios.post<BaseResponse<RoomMaintenanceResponse>>(
+        `${basePropertyUrl}/maintenance/add`,
+        maintenanceRequest
+      )
+
+      const message = response.data.message || 'Room maintenance scheduled successfully'
+      console.log('✅ Room maintenance created:', message)
+      return response.data.data!
+    } catch (error) {
+      const err = error as AxiosError<any>
+      const errorMessage = err.response?.data?.message || err.message || 'Failed to create room maintenance'
+      console.error('❌ Failed to create room maintenance:', errorMessage)
+      console.error('📋 Error details:', err.response?.data)
       throw err
     }
   }

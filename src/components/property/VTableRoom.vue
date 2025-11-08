@@ -41,18 +41,17 @@
                   Book
                 </VButton>
               </RouterLink>
-              <RouterLink 
-                :to="{ path: '/property/maintenance/add', query: { roomId: room.roomID } }"
-                class="flex-1"
-                :class="{ 'pointer-events-none': room.availabilityStatus !== 1 }"
-              >
+              <div class="flex-1">
                 <VButton
                   :disabled="room.availabilityStatus !== 1"
+                  variant="warning"
+                  @click="$emit('maintenance', room)"
                   class="bg-yellow-500 text-white hover:bg-yellow-600"
+
                 >
                   Maintenance
                 </VButton>
-              </RouterLink>
+              </div> 
             </td>
           </tr>
         </tbody>
@@ -64,10 +63,15 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
 import VButton from '@/components/common/VButton.vue'
-import type { RoomType } from '@/interfaces/property.interface'
+import type { Room, RoomType } from '@/interfaces/property.interface'
 
 defineProps<{
   roomTypes: RoomType[]
+}>()
+
+defineEmits<{
+  book: [room: Room]
+  maintenance: [room: Room]
 }>()
 
 function formatNumber(n: number | string) {

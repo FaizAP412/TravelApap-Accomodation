@@ -73,7 +73,15 @@
         :loading="isDeleting"
         @confirm="onConfirmDelete"
         @cancel="isDeleteModalOpen = false"
-      />
+    />
+
+    <VMaintenanceModal
+      :is-open="isMaintenanceModalOpen"
+      :room="selectedRoom"
+      :loading="isSchedulingMaintenance"
+      @submit="onSubmitMaintenance"
+      @cancel="isMaintenanceModalOpen = false"
+    />
   </div>
 </template>
 
@@ -87,12 +95,15 @@ import VDateFilter from '@/components/property/VFilterDateProperty.vue'
 import VRoomTypeList from '@/components/property/VTableRoom.vue'
 import VDeletePropertyModal from '@/components/property/VDeletePropertyModal.vue'
 import { propertyService } from '../../services/property.service'
+import VMaintenanceModal from '@/components/property/VMaintenanceModal.vue'
+import type { CreateRoomMaintenanceRequest, Room } from '../../interfaces/property.interface'
 
 
 const route = useRoute()
 const router = useRouter()
 const propertyStore = usePropertyStore()
 const deleteModalRef = ref<InstanceType<typeof VDeletePropertyModal>>()
+const maintenanceModalRef = ref<InstanceType<typeof VMaintenanceModal>>()
 const propertyId = String(route.params.id)
 
 const isDeleteModalOpen = ref(false)
@@ -100,6 +111,10 @@ const isDeleting = ref(false)
 const checkIn = ref('')
 const checkOut = ref('')
 const successMessage = ref('')
+const errorMessage = ref('')
+const isMaintenanceModalOpen = ref(false)
+const isSchedulingMaintenance = ref(false)
+const selectedRoom = ref<Room | null>(null)
 
 function goBack() {
   router.push('/property')
@@ -144,8 +159,36 @@ function onBook(room: any) {
   router.push({ path: '/booking/create', query: { roomId: room.roomID } })
 }
 
-function onMaintenance(room: any) {
-  router.push({ path: '/property/maintenance/add', query: { roomId: room.roomID } })
+function onMaintenance(room: Room) {
+  selectedRoom.value = room
+  isMaintenanceModalOpen.value = true
+}
+
+async function onSubmitMaintenance(maintenanceData: CreateRoomMaintenanceRequest) {
+  isSchedulingMaintenance.value = true
+  errorMessage.value = ''
+  successMessage.value = ''
+
+  try {
+    const response = await propertyService.createRoomMaintenance(maintenanceData)
+    
+    successMessage.value = `✅ Room maintenance scheduled successfully for ${response.roomNumber}`
+    
+    // Close modal
+    isMaintenanceModalOpen.value = false
+    selectedRoom.value = null
+    
+    // Reload property to refresh the room status
+    setTimeout(() => {
+      propertyStore.getPropertyById(propertyId)
+    }, 1500)
+  } catch (error: any) {
+    const errorMsg = error?.response?.data?.message || 'Failed to schedule room maintenance'
+    console.error('❌ Maintenance scheduling failed:', errorMsg)
+    errorMessage.value = errorMsg
+  } finally {
+    isSchedulingMaintenance.value = false
+  }
 }
 
 async function onApplyFilter(ci: string, co: string) {
