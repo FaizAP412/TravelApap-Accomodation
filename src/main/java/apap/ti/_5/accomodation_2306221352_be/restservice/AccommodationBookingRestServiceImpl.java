@@ -44,7 +44,7 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
         // Update statuses before fetching
         updateBookingStatuses();
         
-        List<AccommodationBooking> bookings = bookingRepository.findAllByDeletedAtIsNullOrderByBookingIDDesc();
+        List<AccommodationBooking> bookings = bookingRepository.findAllByOrderByBookingIDDesc();
         return bookings.stream()
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
@@ -59,16 +59,16 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
         
         if (status != null && searchTerm != null && !searchTerm.trim().isEmpty()) {
             // Both filters applied
-            bookings = bookingRepository.findByStatusAndSearchTerm(status, searchTerm.trim());
+            bookings = bookingRepository.findByStatusAndSearchTermAllBookings(status, searchTerm.trim());
         } else if (status != null) {
             // Only status filter
-            bookings = bookingRepository.findAllByStatusAndDeletedAtIsNullOrderByBookingIDDesc(status);
+            bookings = bookingRepository.findAllByStatusOrderByBookingIDDesc(status);
         } else if (searchTerm != null && !searchTerm.trim().isEmpty()) {
             // Only search term filter
-            bookings = bookingRepository.findByPropertyNameOrRoomNumber(searchTerm.trim());
+            bookings = bookingRepository.findByPropertyNameOrRoomNumberAllBookings(searchTerm.trim());
         } else {
             // No filters
-            bookings = bookingRepository.findAllByDeletedAtIsNullOrderByBookingIDDesc();
+            bookings = bookingRepository.findAllByOrderByBookingIDDesc();
         }
         
         return bookings.stream()
@@ -232,35 +232,41 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
         // Hitung total days baru
         int totalDaysNew = (int) java.time.temporal.ChronoUnit.DAYS.between(checkInDateTime.toLocalDate(), checkOutDateTime.toLocalDate());
 
-        // Hitung total price baru
-        long pricePerDay = newRoom.getRoomType().getPrice();
-        long totalPriceNew = pricePerDay * totalDaysNew;
+        // Hitung total price lama (sebelum update)
+        long totalPriceOld = booking.getTotalPrice();
+
+        // Hitung total price baru dengan mempertimbangkan perubahan room dan breakfast
+        long pricePerDayNew = newRoom.getRoomType().getPrice();
+        long totalPriceNew = pricePerDayNew * totalDaysNew;
         
         boolean breakfastNew = request.getIsBreakfast();
+        boolean breakfastOld = booking.isBreakfast();
 
         // Add breakfast cost untuk hari-hari baru
-        if (breakfastNew) {
+        if (breakfastNew != breakfastOld && breakfastNew == true) {
             totalPriceNew += 50000L * totalDaysNew;
         }
-
-        long totalPriceOld = booking.getTotalPrice();
 
         // Hitung extra pay atau refund
         long extraPayAmount = 0L;
         long refundAmount = 0L;
+        int newStatus = booking.getStatus();
 
         if (totalPriceNew > totalPriceOld) {
             // Harga naik = ada extra pay
             extraPayAmount = totalPriceNew - totalPriceOld;
             refundAmount = 0L;
+            newStatus = 0;
         } else if (totalPriceNew < totalPriceOld) {
             // Harga turun = ada refund
             refundAmount = totalPriceOld - totalPriceNew;
             extraPayAmount = 0L;
+            newStatus = 3;
         } else {
             // Harga sama
             extraPayAmount = 0L;
             refundAmount = 0L;
+            newStatus = booking.getStatus();
         }
 
         // Update booking
@@ -274,6 +280,7 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
         booking.setRoom(newRoom);
         booking.setRefund(refundAmount);
         booking.setExtraPay(extraPayAmount);
+        booking.setStatus(newStatus);
         booking.setUpdatedAt(LocalDateTime.now());
 
         AccommodationBooking updatedBooking = bookingRepository.save(booking);
@@ -375,7 +382,6 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
 
         // Update booking status
         booking.setStatus(2); // Changed to Cancelled (status 2)
-        booking.setDeletedAt(LocalDateTime.now());
         booking.setUpdatedAt(LocalDateTime.now());
 
         // Update property income
@@ -398,7 +404,7 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
         }
 
         // Validasi ada refund amount dan status 3
-        if (booking.getRefund() == 0) {
+        if (booking.getRefund() <= 0) {
             throw new IllegalArgumentException("No refund amount available for this booking");
         }
         
@@ -444,7 +450,7 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
         //    dan kurangi income dengan refund amount
         List<AccommodationBooking> refundBookings = bookingRepository.findByStatusAndCheckInDateBefore(3, now);
         for (AccommodationBooking booking : refundBookings) {
-            if (booking.getStatus() == 3 && booking.getDeletedAt() == null) {
+            if (booking.getStatus() == 3) {
                 Property property = booking.getRoom().getRoomType().getProperty();
                 long currentIncome = property.getIncome() > 0 ? property.getIncome() : 0;
                 
@@ -465,7 +471,7 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
         // 3. Cancel bookings with status 0 (Pending) jika check-in sudah terlewat
         List<AccommodationBooking> bookingsToCancel = bookingRepository.findBookingsToCancel(now);
         for (AccommodationBooking booking : bookingsToCancel) {
-            if (booking.getStatus() == 0 && booking.getDeletedAt() == null) {
+            if (booking.getStatus() == 0) {
                 Property property = booking.getRoom().getRoomType().getProperty();
                 long currentIncome = property.getIncome() > 0 ? property.getIncome() : 0;
                 
@@ -485,7 +491,6 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
                 }
                 
                 booking.setStatus(2); // Change to Cancelled
-                booking.setDeletedAt(LocalDateTime.now());
                 booking.setUpdatedAt(LocalDateTime.now());
                 bookingRepository.save(booking);
             }

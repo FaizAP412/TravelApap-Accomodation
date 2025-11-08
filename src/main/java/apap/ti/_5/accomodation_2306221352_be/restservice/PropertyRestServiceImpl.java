@@ -80,14 +80,40 @@ public class PropertyRestServiceImpl implements PropertyRestService {
             throw new IllegalArgumentException("Property not found with ID: " + id);
         }
 
-        return convertToDTO(property);
+        // Convert property dengan tanggal check-in dan check-out untuk perhitungan availability
+        PropertyResponseDTO propertyDTO = PropertyResponseDTO.builder()
+                .propertyID(property.getPropertyID())
+                .propertyName(property.getPropertyName())
+                .type(property.getType())
+                .address(property.getAddress())
+                .province(property.getProvince())
+                .description(property.getDescription())
+                .totalRoom(property.getTotalRoom())
+                .activeStatus(property.getActiveStatus())
+                .income(property.getIncome())
+                .ownerName(property.getOwnerName())
+                .ownerID(property.getOwnerID())
+                .createdAt(property.getCreatedAt())
+                .updatedAt(property.getUpdatedAt())
+                .build();
+
+        // Set room types dengan perhitungan availability berdasarkan tanggal
+        List<RoomTypeResponseDTO> roomTypeDTOs = property.getListRoomType().stream()
+                .filter(roomType -> roomType.getDeletedAt() == null)
+                .map(roomType -> convertRoomTypeToDTO(roomType, checkInDate, checkOutDate))
+                .collect(Collectors.toList());
+
+        propertyDTO.setListRoomType(roomTypeDTOs);
+        return propertyDTO;
     }
 
     private RoomResponseDTO convertRoomToDTO(Room room, LocalDate checkInDate, LocalDate checkOutDate) {
         // Check availability berdasarkan tanggal
         // Jika ada booking pada tanggal tersebut, availability_status = 0, else = 1
         // Asumsi: Perlu query ke Booking table untuk cek
-        int availabilityStatus = checkRoomAvailability(room.getRoomID(), checkInDate, checkOutDate);
+
+        int availabilityStatus = 1;
+        availabilityStatus = checkRoomAvailability(room.getRoomID(), checkInDate, checkOutDate);
 
         return RoomResponseDTO.builder()
                 .roomID(room.getRoomID())

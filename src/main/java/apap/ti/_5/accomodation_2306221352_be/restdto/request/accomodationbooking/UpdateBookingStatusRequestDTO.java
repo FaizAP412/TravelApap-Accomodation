@@ -13,7 +13,4 @@ import lombok.NoArgsConstructor;
 public class UpdateBookingStatusRequestDTO {
     @NotBlank(message = "Booking ID is required")
     private String bookingID;
-    
-    @NotBlank(message = "Action is required (pay, cancel, refund)")
-    private String action; // pay, cancel, refund
 }

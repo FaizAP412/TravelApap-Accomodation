@@ -15,8 +15,7 @@ public interface RoomRepository extends JpaRepository<Room, String> {
     @Query("SELECT COUNT(ab) FROM AccommodationBooking ab " +
            "WHERE ab.room.roomID = :roomID " +
            "AND ab.checkInDate < :endDate " +
-           "AND ab.checkOutDate > :startDate " +
-           "AND ab.deletedAt IS NULL")
+           "AND ab.checkOutDate > :startDate ")
     long countOverlappingBookingsForRoom(@Param("roomID") String roomID,
                                           @Param("startDate") LocalDateTime startDate,
                                           @Param("endDate") LocalDateTime endDate);
