@@ -26,14 +26,18 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class AccommodationBookingRestServiceImpl implements AccommodationBookingRestService {
 
-    @Autowired
-    private AccommodationBookingRepository bookingRepository;
+    // @Autowired
+    // private AccommodationBookingRepository bookingRepository;
 
-    @Autowired
-    private RoomRepository roomRepository;
+    // @Autowired
+    // private RoomRepository roomRepository;
 
-    @Autowired
-    private PropertyRepository propertyRepository;
+    // @Autowired
+    // private PropertyRepository propertyRepository;
+
+    private final AccommodationBookingRepository bookingRepository;
+    private final RoomRepository roomRepository;
+    private final PropertyRepository propertyRepository;
 
     public long countAllBookings() {
         return bookingRepository.count();
