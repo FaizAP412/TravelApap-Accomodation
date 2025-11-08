@@ -502,17 +502,35 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
             year = LocalDateTime.now().getYear();
         }
 
-        // Get revenue data from database
+        // Get all properties
+        List<Property> allProperties = propertyRepository.findAll();
+
+        // Get revenue data from database (hanya properti dengan revenue)
         List<Object[]> revenueData = bookingRepository.getRevenueByPropertyPerMonth(month, year);
 
         // Convert Object[] to PropertyRevenueDTO
-        List<PropertyRevenueResponseDTO> propertyRevenues = revenueData.stream()
-                .map(row -> PropertyRevenueResponseDTO.builder()
-                        .propertyID((String) row[0])
-                        .propertyName((String) row[1])
-                        .revenue(((Number) row[2]).longValue())
-                        .build())
-                .collect(java.util.stream.Collectors.toList());
+        List<PropertyRevenueResponseDTO> propertyRevenues = new java.util.ArrayList<>();
+
+        // Create map dari revenue data untuk quick lookup
+        java.util.Map<String, Long> revenueMap = new java.util.HashMap<>();
+        for (Object[] row : revenueData) {
+            String propertyID = (String) row[0];
+            Long revenue = ((Number) row[2]).longValue();
+            revenueMap.put(propertyID, revenue);
+        }
+
+        // Loop semua properti dan tambah ke list
+        for (Property property : allProperties) {
+            Long revenue = revenueMap.getOrDefault(property.getPropertyID(), 0L);
+            propertyRevenues.add(PropertyRevenueResponseDTO.builder()
+                    .propertyID(property.getPropertyID())
+                    .propertyName(property.getPropertyName())
+                    .revenue(revenue)
+                    .build());
+        }
+
+        // Sort by revenue descending (optional, tapi lebih bagus)
+        propertyRevenues.sort((a, b) -> Long.compare(b.getRevenue(), a.getRevenue()));
 
         // Calculate total revenue
         Long totalRevenue = propertyRevenues.stream()

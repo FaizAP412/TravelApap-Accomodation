@@ -14,7 +14,7 @@ import org.springframework.stereotype.Repository;
 public interface PropertyRepository extends JpaRepository<Property, String> {
 
     @Query("SELECT p FROM Property p WHERE " +
-           "(:name IS NULL OR LOWER(p.propertyName) LIKE LOWER(CONCAT('%', :name, '%'))) AND " +
+           "(:name IS NULL OR LOWER(p.propertyName) LIKE :name) AND " +
            "(:type IS NULL OR p.type = :type) AND " +
            "(:status IS NULL OR p.activeStatus = :status)")
     List<Property> findByNameTypeAndStatus(

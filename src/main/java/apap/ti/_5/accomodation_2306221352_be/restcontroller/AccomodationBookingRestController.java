@@ -23,6 +23,7 @@ import apap.ti._5.accomodation_2306221352_be.restdto.request.accomodationbooking
 import apap.ti._5.accomodation_2306221352_be.restdto.request.accomodationbooking.UpdateBookingStatusRequestDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.BaseResponseDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.accomodationbooking.AccommodationBookingResponseDTO;
+import apap.ti._5.accomodation_2306221352_be.restdto.response.accomodationbooking.BookingChartResponseDTO;
 import apap.ti._5.accomodation_2306221352_be.restservice.AccommodationBookingRestService;
 import jakarta.validation.Valid;
 
@@ -42,6 +43,7 @@ public class AccomodationBookingRestController {
     public static final String PAY_BOOKING = BASE_URL + "/status/pay";
     public static final String CANCEL_BOOKING = BASE_URL + "/status/cancel";
     public static final String REFUND_BOOKING = BASE_URL + "/status/refund";
+    public static final String CHART_URL = BASE_URL + "/chart";
 
     @GetMapping(BASE_URL)
     public ResponseEntity<BaseResponseDTO<List<AccommodationBookingResponseDTO>>> getAllBookings(
@@ -324,6 +326,29 @@ public class AccomodationBookingRestController {
         } catch (Exception e) {
             baseResponseDTO.setStatus(HttpStatus.INTERNAL_SERVER_ERROR.value());
             baseResponseDTO.setMessage("Error processing refund: " + e.getMessage());
+            baseResponseDTO.setTimestamp(new Date());
+            return new ResponseEntity<>(baseResponseDTO, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @GetMapping(CHART_URL)
+    public ResponseEntity<BaseResponseDTO<BookingChartResponseDTO>> getRevenueChart(
+            @RequestParam(required = false) Integer month,
+            @RequestParam(required = false) Integer year) {
+        
+        var baseResponseDTO = new BaseResponseDTO<BookingChartResponseDTO>();
+
+        try {
+            BookingChartResponseDTO chartData = bookingRestService.getRevenueChart(month, year);
+            
+            baseResponseDTO.setStatus(HttpStatus.OK.value());
+            baseResponseDTO.setMessage("Chart data retrieved successfully");
+            baseResponseDTO.setTimestamp(new Date());
+            baseResponseDTO.setData(chartData);
+            return new ResponseEntity<>(baseResponseDTO, HttpStatus.OK);
+        } catch (Exception e) {
+            baseResponseDTO.setStatus(HttpStatus.INTERNAL_SERVER_ERROR.value());
+            baseResponseDTO.setMessage("Error retrieving chart data: " + e.getMessage());
             baseResponseDTO.setTimestamp(new Date());
             return new ResponseEntity<>(baseResponseDTO, HttpStatus.INTERNAL_SERVER_ERROR);
         }

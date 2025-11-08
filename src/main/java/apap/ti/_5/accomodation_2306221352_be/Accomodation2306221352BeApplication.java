@@ -471,7 +471,7 @@ public class Accomodation2306221352BeApplication {
                     .checkOutDate(LocalDate.of(2025, 11, 27).atStartOfDay())
                     .totalDays(2)
                     .totalPrice(2400000)
-                    .status(1) // 1=Payment Confirmed
+                    .status(4) // 1=Payment Confirmed
                     .customerID(customerId2)
                     .customerName("Siti Nurhaliza")
                     .customerEmail("customer2@gmail.com")
@@ -489,7 +489,7 @@ public class Accomodation2306221352BeApplication {
                     .checkOutDate(LocalDate.of(2025, 12, 5).atStartOfDay())
                     .totalDays(4)
                     .totalPrice(3200000)
-                    .status(0) // 0=Waiting for Payment
+                    .status(4) // 0=Waiting for Payment
                     .customerID(customerId1)
                     .customerName("Budi Santoso")
                     .customerEmail("customer1@gmail.com")
