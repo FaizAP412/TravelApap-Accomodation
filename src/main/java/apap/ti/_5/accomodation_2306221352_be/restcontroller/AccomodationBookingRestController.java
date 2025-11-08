@@ -144,12 +144,12 @@ public class AccomodationBookingRestController {
 
     @GetMapping(CREATE_BOOKING_WITH_ROOM)
     public ResponseEntity<BaseResponseDTO<Object>> getBookingCreateFormWithRoom(
-            @PathVariable String roomID) {
+            @PathVariable String roomId) {
         
         var baseResponseDTO = new BaseResponseDTO<Object>();
         
         try {
-            Room room = roomRepository.findById(roomID).orElse(null);
+            Room room = roomRepository.findById(roomId).orElse(null);
             if (room == null) {
                 baseResponseDTO.setStatus(HttpStatus.NOT_FOUND.value());
                 baseResponseDTO.setMessage("Room not found");
