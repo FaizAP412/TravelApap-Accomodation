@@ -1,3 +1,154 @@
+<script setup lang="ts">
+import { ref, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { usePropertyStore } from '@/stores/property/property.store'
+import VButton from '../../components/common/VButton.vue'
+import VPropertyInfo from '@/components/property/VInfoProperty.vue'
+import VDateFilter from '@/components/property/VFilterDateProperty.vue'
+import VRoomTypeList from '@/components/property/VTableRoom.vue'
+import VDeletePropertyModal from '@/components/property/VDeletePropertyModal.vue'
+import { propertyService } from '../../services/property.service'
+import VMaintenanceModal from '@/components/property/VMaintenanceModal.vue'
+import type { CreateRoomMaintenanceRequest, Room } from '../../interfaces/property.interface'
+
+const route = useRoute()
+const router = useRouter()
+const propertyStore = usePropertyStore()
+const deleteModalRef = ref<InstanceType<typeof VDeletePropertyModal>>()
+const propertyId = String(route.params.id)
+
+const isDeleteModalOpen = ref(false)
+const isDeleting = ref(false)
+const checkIn = ref('')
+const checkOut = ref('')
+const isMaintenanceModalOpen = ref(false)
+const isSchedulingMaintenance = ref(false)
+const selectedRoom = ref<Room | null>(null)
+const isLoadingFilter = ref(false)
+
+function goBack() {
+  router.push('/property')
+}
+
+function onAddRoom() {
+  router.push(`/property/updateroom/${propertyId}`)
+}
+
+function onUpdateProperty() {
+  router.push(`/property/update/${propertyId}`)
+}
+
+function showDeleteModal() {
+  isDeleteModalOpen.value = true
+}
+
+async function onConfirmDelete() {
+  isDeleting.value = true
+  try {
+    const message = await propertyService.deleteProperty(propertyId)
+    
+    // Close modal and show success
+    isDeleteModalOpen.value = false
+    
+    // Redirect after 2 seconds
+    setTimeout(() => {
+      router.push('/property')
+    }, 2000)
+  } catch (error: any) {
+    const errorMsg = error?.response?.data?.message || 'Failed to deactivate property'
+    console.error('❌ Delete failed:', errorMsg)
+    deleteModalRef.value?.setError(errorMsg)
+  } finally {
+    isDeleting.value = false
+  }
+}
+
+function onBook(room: any) {
+  // This is now handled by VRoomTypeList with proper route
+  console.log('Book room:', room)
+}
+
+function onMaintenance(room: Room) {
+  selectedRoom.value = room
+  isMaintenanceModalOpen.value = true
+}
+
+async function onSubmitMaintenance(maintenanceData: CreateRoomMaintenanceRequest) {
+  isSchedulingMaintenance.value = true
+
+  try {
+    const response = await propertyService.createRoomMaintenance(maintenanceData)
+    
+    // Close modal
+    isMaintenanceModalOpen.value = false
+    selectedRoom.value = null
+    
+    // Reload property to refresh the room status
+    setTimeout(() => {
+      loadPropertyWithDates()
+    }, 1500)
+  } catch (error: any) {
+    const errorMsg = error?.response?.data?.message || 'Failed to schedule room maintenance'
+    console.error('❌ Maintenance scheduling failed:', errorMsg)
+  } finally {
+    isSchedulingMaintenance.value = false
+  }
+}
+
+// Fungsi untuk load property dengan date filter
+async function loadPropertyWithDates() {
+  isLoadingFilter.value = true
+  try {
+    const checkInDate = checkIn.value ? new Date(checkIn.value) : null
+    const checkOutDate = checkOut.value ? new Date(checkOut.value) : null
+    
+    console.log('📡 Fetching property with dates:', { checkIn: checkIn.value, checkOut: checkOut.value })
+    
+    const propertyDetail = await propertyService.getPropertyDetail(
+      propertyId,
+      checkIn.value || undefined,
+      checkOut.value || undefined
+    )
+    
+    if (propertyDetail) {
+      // Update currentProperty di store dengan data baru
+      propertyStore.currentProperty = propertyDetail
+      console.log('✅ Property loaded with availability data:', propertyDetail)
+    } else {
+      console.error('❌ Failed to load property detail')
+    }
+  } catch (error: any) {
+    console.error('❌ Error loading property with dates:', error)
+  } finally {
+    isLoadingFilter.value = false
+  }
+}
+
+async function onApplyFilter(ci: string, co: string) {
+  console.log('📅 DetailProperty.onApplyFilter called:', { ci, co })
+  checkIn.value = ci
+  checkOut.value = co
+  console.log('📅 State updated:', { checkIn: checkIn.value, checkOut: checkOut.value })
+  
+  // Fetch property data dengan date filter
+  await loadPropertyWithDates()
+}
+
+function onClearFilter() {
+  console.log('🧹 DetailProperty.onClearFilter called')
+  checkIn.value = ''
+  checkOut.value = ''
+  console.log('📅 State cleared:', { checkIn: checkIn.value, checkOut: checkOut.value })
+  
+  // Reload property tanpa date filter
+  loadPropertyWithDates()
+}
+
+onMounted(async () => {
+  await propertyStore.getPropertyById(propertyId)
+})
+</script>
+
 <template>
   <div class="w-full min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
     
@@ -49,16 +200,24 @@
         <template v-else-if="propertyStore.currentProperty">
           <VPropertyInfo :property="propertyStore.currentProperty" />
 
+          <!-- Debug Info -->
+          <div class="mt-4 bg-blue-50 p-3 rounded text-sm text-blue-700">
+            📅 Current Filter: CheckIn={{ checkIn }} | CheckOut={{ checkOut }}
+            <span v-if="isLoadingFilter" class="ml-2">⏳ Loading...</span>
+          </div>
+
           <section class="mt-6">
             <VDateFilter
               :check-in="checkIn"
               :check-out="checkOut"
               @apply="onApplyFilter"
-              @back="goBack"
+              @clear="onClearFilter"
             />
 
             <VRoomTypeList
               :room-types="propertyStore.currentProperty.listRoomType ?? []"
+              :check-in-date="checkIn"
+              :check-out-date="checkOut"
               @book="onBook"
               @maintenance="onMaintenance"
             />
@@ -66,13 +225,14 @@
         </template>
       </div>
     </div>
+    
     <VDeletePropertyModal
-        ref="deleteModalRef"
-        :is-open="isDeleteModalOpen"
-        :property="propertyStore.currentProperty"
-        :loading="isDeleting"
-        @confirm="onConfirmDelete"
-        @cancel="isDeleteModalOpen = false"
+      ref="deleteModalRef"
+      :is-open="isDeleteModalOpen"
+      :property="propertyStore.currentProperty"
+      :loading="isDeleting"
+      @confirm="onConfirmDelete"
+      @cancel="isDeleteModalOpen = false"
     />
 
     <VMaintenanceModal
@@ -84,124 +244,6 @@
     />
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { usePropertyStore } from '@/stores/property/property.store'
-import VButton from '../../components/common/VButton.vue'
-import VPropertyInfo from '@/components/property/VInfoProperty.vue'
-import VDateFilter from '@/components/property/VFilterDateProperty.vue'
-import VRoomTypeList from '@/components/property/VTableRoom.vue'
-import VDeletePropertyModal from '@/components/property/VDeletePropertyModal.vue'
-import { propertyService } from '../../services/property.service'
-import VMaintenanceModal from '@/components/property/VMaintenanceModal.vue'
-import type { CreateRoomMaintenanceRequest, Room } from '../../interfaces/property.interface'
-
-
-const route = useRoute()
-const router = useRouter()
-const propertyStore = usePropertyStore()
-const deleteModalRef = ref<InstanceType<typeof VDeletePropertyModal>>()
-const maintenanceModalRef = ref<InstanceType<typeof VMaintenanceModal>>()
-const propertyId = String(route.params.id)
-
-const isDeleteModalOpen = ref(false)
-const isDeleting = ref(false)
-const checkIn = ref('')
-const checkOut = ref('')
-const successMessage = ref('')
-const errorMessage = ref('')
-const isMaintenanceModalOpen = ref(false)
-const isSchedulingMaintenance = ref(false)
-const selectedRoom = ref<Room | null>(null)
-
-function goBack() {
-  router.push('/property')
-}
-
-function onAddRoom() {
-  router.push(`/property/updateroom/${propertyId}`)
-}
-
-function onUpdateProperty() {
-  router.push(`/property/update/${propertyId}`)
-}
-
-function showDeleteModal() {
-  isDeleteModalOpen.value = true
-}
-
-async function onConfirmDelete() {
-  isDeleting.value = true
-  try {
-    const message = await propertyService.deleteProperty(propertyId)
-    
-    successMessage.value = message || 'Property has been deactivated successfully!'
-    
-    // Close modal and show success
-    isDeleteModalOpen.value = false
-    
-    // Redirect after 2 seconds
-    setTimeout(() => {
-      router.push('/property')
-    }, 2000)
-  } catch (error: any) {
-    const errorMsg = error?.response?.data?.message || 'Failed to deactivate property'
-    console.error('❌ Delete failed:', errorMsg)
-    deleteModalRef.value?.setError(errorMsg)
-  } finally {
-    isDeleting.value = false
-  }
-}
-
-function onBook(room: any) {
-  router.push({ path: '/booking/create', query: { roomId: room.roomID } })
-}
-
-function onMaintenance(room: Room) {
-  selectedRoom.value = room
-  isMaintenanceModalOpen.value = true
-}
-
-async function onSubmitMaintenance(maintenanceData: CreateRoomMaintenanceRequest) {
-  isSchedulingMaintenance.value = true
-  errorMessage.value = ''
-  successMessage.value = ''
-
-  try {
-    const response = await propertyService.createRoomMaintenance(maintenanceData)
-    
-    successMessage.value = `✅ Room maintenance scheduled successfully for ${response.roomNumber}`
-    
-    // Close modal
-    isMaintenanceModalOpen.value = false
-    selectedRoom.value = null
-    
-    // Reload property to refresh the room status
-    setTimeout(() => {
-      propertyStore.getPropertyById(propertyId)
-    }, 1500)
-  } catch (error: any) {
-    const errorMsg = error?.response?.data?.message || 'Failed to schedule room maintenance'
-    console.error('❌ Maintenance scheduling failed:', errorMsg)
-    errorMessage.value = errorMsg
-  } finally {
-    isSchedulingMaintenance.value = false
-  }
-}
-
-async function onApplyFilter(ci: string, co: string) {
-  checkIn.value = ci
-  checkOut.value = co
-  // TODO: Implement filter by date in API
-  await propertyStore.getPropertyById(propertyId)
-}
-
-onMounted(async () => {
-  await propertyStore.getPropertyById(propertyId)
-})
-</script>
 
 <style scoped>
 /* Tailwind CSS handles all styling */

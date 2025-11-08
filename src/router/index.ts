@@ -5,6 +5,11 @@ import DetailProperty from '@/views/property/DetailProperty.vue'
 import CreateProperty from '@/views/property/CreateProperty.vue'
 import UpdateProperty from '@/views/property/UpdateProperty.vue'
 import AddRoomType from '@/views/property/AddRoomType.vue'
+import AccomodationBookingView from '@/views/accomodationbooking/AccomodationBookingView.vue'
+import BookingDetailView from '@/views/accomodationbooking/BookingDetailView.vue'
+import CreateBookingView from '@/views/accomodationbooking/CreateBookingView.vue'
+import EditBookingView from '@/views/accomodationbooking/EditBookingView.vue'
+import RevenueChartView from '@/views/accomodationbooking/RevenueChartView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -38,6 +43,31 @@ const router = createRouter({
       path: '/property/updateroom/:id',
       name: 'property-update-room',
       component: AddRoomType,
+    },
+    {
+      path: '/bookings/create/:roomId?',
+      name: 'accomodation-booking-create',
+      component: CreateBookingView,
+    },
+    {
+      path: '/bookings/',
+      name: 'accomodation-booking',
+      component: AccomodationBookingView,
+    },
+    {
+      path: '/bookings/:id',
+      name: 'accomodation-booking-detail',
+      component: BookingDetailView,
+    },
+    {
+      path: '/bookings/:id/edit',
+      name: 'accomodation-booking-edit',
+      component: EditBookingView,
+    },
+    {
+      path: '/bookings/revenue/chart',
+      name: 'accomodation-booking-revenue-chart',
+      component: RevenueChartView,
     },
   ],
 })

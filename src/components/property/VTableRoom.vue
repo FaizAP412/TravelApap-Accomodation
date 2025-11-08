@@ -1,3 +1,4 @@
+<!-- filepath: /Users/faizakrampribadi/Documents/APAP/accomodation-app/ti-fe-2306221352/src/components/property/VTableRoom.vue -->
 <template>
   <div v-if="roomTypes.length === 0" class="text-gray-600">No room types.</div>
 
@@ -29,25 +30,34 @@
               </span>
             </td>
             <td class="py-3 flex gap-2">
+              <!-- Book Button - Hanya tampil jika available -->
               <RouterLink 
-                :to="{ path: '/booking/create', query: { roomId: room.roomID } }"
+                v-if="room.availabilityStatus === 1"
+                :to="getBookingRoute(room.roomID)"
                 class="flex-1"
-                :class="{ 'pointer-events-none': room.availabilityStatus !== 1 }"
               >
                 <VButton
-                  :disabled="room.availabilityStatus !== 1"
-                  class="bg-blue-600 text-white hover:bg-blue-700"
+                  class="bg-blue-600 text-white hover:bg-blue-700 w-full"
                 >
                   Book
                 </VButton>
               </RouterLink>
+              
+              <!-- Placeholder jika tidak available -->
+              <div v-else class="flex-1">
+                <VButton
+                  disabled
+                  class="w-full px-4 py-2 bg-gray-300 text-gray-500 rounded cursor-not-allowed"
+                >
+                  Unavailable
+                </VButton>
+              </div>
+
+              <!-- Maintenance Button - Tetap bisa diklik meski unavailable -->
               <div class="flex-1">
                 <VButton
-                  :disabled="room.availabilityStatus !== 1"
-                  variant="warning"
                   @click="$emit('maintenance', room)"
-                  class="bg-yellow-500 text-white hover:bg-yellow-600"
-
+                  class="w-full px-4 py-2 bg-yellow-500 text-white rounded cursor-not-allowed"
                 >
                   Maintenance
                 </VButton>
@@ -61,18 +71,42 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import VButton from '@/components/common/VButton.vue'
 import type { Room, RoomType } from '@/interfaces/property.interface'
 
-defineProps<{
+interface Props {
   roomTypes: RoomType[]
-}>()
+  checkInDate?: string
+  checkOutDate?: string
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  checkInDate: '',
+  checkOutDate: ''
+})
 
 defineEmits<{
   book: [room: Room]
   maintenance: [room: Room]
 }>()
+
+// Generate booking route dengan proper params dan query
+const getBookingRoute = computed(() => {
+  return (roomId: string) => {
+    const query: Record<string, string> = {}
+    
+    if (props.checkInDate) query.checkIn = props.checkInDate
+    if (props.checkOutDate) query.checkOut = props.checkOutDate
+    
+    return {
+      name: 'accomodation-booking-create',
+      params: { roomId },
+      query
+    }
+  }
+})
 
 function formatNumber(n: number | string) {
   if (n == null) return '0'

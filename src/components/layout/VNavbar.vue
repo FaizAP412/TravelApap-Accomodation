@@ -15,7 +15,7 @@ const getLinkClass = (path: string) => {
     <nav class="flex gap-4">
       <RouterLink to="/property" :class="getLinkClass('/property')">Property</RouterLink>
       <RouterLink to="/bookings" :class="getLinkClass('/bookings')">Booking</RouterLink>
-      <RouterLink to="/chart" :class="getLinkClass('/chart')">Statistics</RouterLink>
+      <RouterLink to="/bookings/revenue/chart" :class="getLinkClass('/bookings/revenue/chart')">Statistics</RouterLink>
     </nav>
   </header>
 </template>
