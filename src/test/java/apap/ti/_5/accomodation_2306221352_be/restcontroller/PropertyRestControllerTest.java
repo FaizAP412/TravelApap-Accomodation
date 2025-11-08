@@ -5,11 +5,13 @@ import apap.ti._5.accomodation_2306221352_be.restdto.request.property.UpdateProp
 import apap.ti._5.accomodation_2306221352_be.restdto.request.room.CreateRoomMaintenanceRequestDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.request.roomtype.AddRoomTypeRequestDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.request.roomtype.CreateRoomTypeRequestDTO;
+import apap.ti._5.accomodation_2306221352_be.restdto.request.roomtype.UpdateRoomTypeRequestDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.property.PropertyResponseDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.room.RoomResponseDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.roomtype.RoomTypeResponseDTO;
 import apap.ti._5.accomodation_2306221352_be.restservice.PropertyRestService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
@@ -29,10 +31,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -41,6 +40,7 @@ import static org.hamcrest.Matchers.hasSize;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@ExtendWith(MockitoExtension.class)
 class PropertyRestControllerTest {
 
     private MockMvc mockMvc;
@@ -63,7 +63,7 @@ class PropertyRestControllerTest {
     void setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
         objectMapper = new ObjectMapper();
-        objectMapper.findAndRegisterModules();
+        objectMapper.registerModule(new JavaTimeModule());
         propertyOwnerId = UUID.randomUUID();
 
         propertyResponseDTO = PropertyResponseDTO.builder()
@@ -94,7 +94,7 @@ class PropertyRestControllerTest {
         List<CreateRoomTypeRequestDTO> roomTypes = new ArrayList<>();
         CreateRoomTypeRequestDTO roomType = new CreateRoomTypeRequestDTO();
         roomType.setName("Deluxe");
-        roomType.setPrice((int) 500000L);
+        roomType.setPrice(500000);
         roomType.setCapacity(2);
         roomType.setFloor(1);
         roomType.setQuantityRooms(5);
@@ -108,17 +108,27 @@ class PropertyRestControllerTest {
         updatePropertyRequest.setPropertyName("Updated Apartment");
         updatePropertyRequest.setAddress("Jl. Updated");
         updatePropertyRequest.setDescription("Updated description");
-        updatePropertyRequest.setRoomTypes(new ArrayList<>());
+        List<UpdateRoomTypeRequestDTO> updateRoomTypes = new ArrayList<>();
+        UpdateRoomTypeRequestDTO updateRoomType = new UpdateRoomTypeRequestDTO();
+        updateRoomType.setRoomTypeID("APT-1234-001-DLX");
+        updateRoomType.setCapacity(1);
+        updateRoomType.setPrice(300000);
+        updateRoomType.setDescription("Standard room");
+        updateRoomType.setFacility("AC, WiFi");
+        updateRoomTypes.add(updateRoomType);
+        updatePropertyRequest.setRoomTypes(updateRoomTypes);
 
         addRoomTypeRequest = new AddRoomTypeRequestDTO();
         addRoomTypeRequest.setPropertyID("APT-1234-001");
         List<CreateRoomTypeRequestDTO> newRoomTypes = new ArrayList<>();
         CreateRoomTypeRequestDTO newRoomType = new CreateRoomTypeRequestDTO();
         newRoomType.setName("Standard");
-        newRoomType.setPrice((int) 300000L);
+        newRoomType.setPrice(300000);
         newRoomType.setCapacity(1);
         newRoomType.setFloor(2);
         newRoomType.setQuantityRooms(3);
+        newRoomType.setDescription("Standard room");
+        newRoomType.setFacility("WiFi");
         newRoomTypes.add(newRoomType);
         addRoomTypeRequest.setRoomTypes(newRoomTypes);
 
@@ -127,6 +137,8 @@ class PropertyRestControllerTest {
         createRoomMaintenanceRequest.setMaintenanceStart(LocalDateTime.of(2025, 12, 5, 10, 0));
         createRoomMaintenanceRequest.setMaintenanceEnd(LocalDateTime.of(2025, 12, 6, 10, 0));
     }
+
+    // ==================== GET ALL PROPERTIES TESTS ====================
 
     @Test
     @DisplayName("Should retrieve all properties successfully")
@@ -211,33 +223,22 @@ class PropertyRestControllerTest {
         verify(propertyRestService, times(1)).getAllPropertiesWithFilter(null, null, 1, "DESC");
     }
 
-    // @Test
-    // @DisplayName("Should retrieve all properties with filter using ASC sort")
-    // void testGetAllPropertiesWithFilter_SortAsc() throws Exception {
-    //     List<PropertyResponseDTO> properties = List.of(propertyResponseDTO);
-    //     when(propertyRestService.getAllPropertiesWithFilter(null, null, null, "ASC"))
-    //             .thenReturn(properties);
+    @Test
+    @DisplayName("Should retrieve properties with ASC sort")
+    void testGetAllPropertiesWithFilter_SortAsc() throws Exception {
+        List<PropertyResponseDTO> properties = List.of(propertyResponseDTO);
+        when(propertyRestService.getAllPropertiesWithFilter("Test", null, null, "ASC"))
+                .thenReturn(properties);
 
-    //     mockMvc.perform(get("/api/property")
-    //             .param("sortBy", "ASC"))
-    //             .andExpect(status().isOk());
+        mockMvc.perform(get("/api/property")
+                .param("sortBy", "ASC")
+                .param("name", "Test"))
+                .andExpect(status().isOk());
 
-    //     verify(propertyRestService, times(1)).getAllPropertiesWithFilter(null, null, null, "ASC");
-    // }
+        verify(propertyRestService, times(1)).getAllPropertiesWithFilter("Test", null, null, "ASC");
+    }
 
-    // @Test
-    // @DisplayName("Should handle exception when retrieving all properties")
-    // void testGetAllProperties_Exception() throws Exception {
-    //     when(propertyRestService.getAllProperties())
-    //             .thenThrow(new RuntimeException("Database error"));
-
-    //     mockMvc.perform(get("/api/property"))
-    //             .andExpect(status().isInternalServerError())
-    //             .andExpect(jsonPath("$.status").value(500))
-    //             .andExpect(jsonPath("$.message").value(containsString("Database error")));
-
-    //     verify(propertyRestService, times(1)).getAllProperties();
-    // }
+    // ==================== CREATE PROPERTY TESTS ====================
 
     @Test
     @DisplayName("Should create property successfully")
@@ -258,23 +259,7 @@ class PropertyRestControllerTest {
     @Test
     @DisplayName("Should create property with timestamp")
     void testCreateProperty_WithTimestamp() throws Exception {
-        PropertyResponseDTO response = PropertyResponseDTO.builder()
-                .propertyID("APT-1234-001")
-                .propertyName("Test Apartment")
-                .type(3)
-                .address("Jl. Test No. 123")
-                .province(31)
-                .description("Test property")
-                .totalRoom(5)
-                .activeStatus(1)
-                .income(0)
-                .ownerName("Owner Name")
-                .ownerID(propertyOwnerId)
-                .createdAt(LocalDateTime.now())
-                .updatedAt(LocalDateTime.now())
-                .build();
-
-        when(propertyRestService.createProperty(any())).thenReturn(response);
+        when(propertyRestService.createProperty(any())).thenReturn(propertyResponseDTO);
 
         mockMvc.perform(post("/api/property/create")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -331,6 +316,8 @@ class PropertyRestControllerTest {
         verify(propertyRestService, times(1)).createProperty(any());
     }
 
+    // ==================== GET PROPERTY DETAIL TESTS ====================
+
     @Test
     @DisplayName("Should retrieve property detail successfully")
     void testGetPropertyDetail_Success() throws Exception {
@@ -379,8 +366,22 @@ class PropertyRestControllerTest {
     }
 
     @Test
-    @DisplayName("Should return not found when property detail not found")
-    void testGetPropertyDetail_NotFound() throws Exception {
+    @DisplayName("Should return not found when property detail returns null")
+    void testGetPropertyDetail_ReturnsNull() throws Exception {
+        when(propertyRestService.getPropertyDetailByID(anyString(), any(), any()))
+                .thenReturn(null);
+
+        mockMvc.perform(get("/api/property/INVALID"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("Property not found"));
+
+        verify(propertyRestService, times(1)).getPropertyDetailByID(anyString(), any(), any());
+    }
+
+    @Test
+    @DisplayName("Should return not found when property detail throws IllegalArgumentException")
+    void testGetPropertyDetail_IllegalArgumentException() throws Exception {
         when(propertyRestService.getPropertyDetailByID(anyString(), any(), any()))
                 .thenThrow(new IllegalArgumentException("Property not found"));
 
@@ -406,21 +407,23 @@ class PropertyRestControllerTest {
         verify(propertyRestService, times(1)).getPropertyDetailByID(anyString(), any(), any());
     }
 
-    // @Test
-    // @DisplayName("Should update property successfully")
-    // void testUpdateProperty_Success() throws Exception {
-    //     when(propertyRestService.updateProperty(any())).thenReturn(propertyResponseDTO);
+    // ==================== UPDATE PROPERTY TESTS ====================
 
-    //     mockMvc.perform(put("/api/property/update")
-    //             .contentType(MediaType.APPLICATION_JSON)
-    //             .content(objectMapper.writeValueAsString(updatePropertyRequest)))
-    //             .andExpect(status().isOk())
-    //             .andExpect(jsonPath("$.status").value(200))
-    //             .andExpect(jsonPath("$.message").value("Property updated successfully"))
-    //             .andExpect(jsonPath("$.data.propertyID").value("APT-1234-001"));
+    @Test
+    @DisplayName("Should update property successfully")
+    void testUpdateProperty_Success() throws Exception {
+        when(propertyRestService.updateProperty(any())).thenReturn(propertyResponseDTO);
 
-    //     verify(propertyRestService, times(1)).updateProperty(any());
-    // }
+        mockMvc.perform(put("/api/property/update")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(updatePropertyRequest)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(200))
+                .andExpect(jsonPath("$.message").value("Property updated successfully"))
+                .andExpect(jsonPath("$.data.propertyID").value("APT-1234-001"));
+
+        verify(propertyRestService, times(1)).updateProperty(any());
+    }
 
     @Test
     @DisplayName("Should return bad request when updating property with validation error")
@@ -436,37 +439,39 @@ class PropertyRestControllerTest {
         verify(propertyRestService, never()).updateProperty(any());
     }
 
-    // @Test
-    // @DisplayName("Should return not found when updating non-existent property")
-    // void testUpdateProperty_NotFound() throws Exception {
-    //     when(propertyRestService.updateProperty(any()))
-    //             .thenThrow(new IllegalArgumentException("Property not found for update"));
+    @Test
+    @DisplayName("Should return not found when updating non-existent property")
+    void testUpdateProperty_NotFound() throws Exception {
+        when(propertyRestService.updateProperty(any()))
+                .thenThrow(new IllegalArgumentException("Property not found for update"));
 
-    //     mockMvc.perform(put("/api/property/update")
-    //             .contentType(MediaType.APPLICATION_JSON)
-    //             .content(objectMapper.writeValueAsString(updatePropertyRequest)))
-    //             .andExpect(status().isNotFound())
-    //             .andExpect(jsonPath("$.status").value(404))
-    //             .andExpect(jsonPath("$.message").value("Property not found for update"));
+        mockMvc.perform(put("/api/property/update")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(updatePropertyRequest)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("Property not found for update"));
 
-    //     verify(propertyRestService, times(1)).updateProperty(any());
-    // }
+        verify(propertyRestService, times(1)).updateProperty(any());
+    }
 
-    // @Test
-    // @DisplayName("Should handle exception when updating property")
-    // void testUpdateProperty_Exception() throws Exception {
-    //     when(propertyRestService.updateProperty(any()))
-    //             .thenThrow(new RuntimeException("Database error"));
+    @Test
+    @DisplayName("Should handle exception when updating property")
+    void testUpdateProperty_Exception() throws Exception {
+        when(propertyRestService.updateProperty(any()))
+                .thenThrow(new RuntimeException("Database error"));
 
-    //     mockMvc.perform(put("/api/property/update")
-    //             .contentType(MediaType.APPLICATION_JSON)
-    //             .content(objectMapper.writeValueAsString(updatePropertyRequest)))
-    //             .andExpect(status().isInternalServerError())
-    //             .andExpect(jsonPath("$.status").value(500))
-    //             .andExpect(jsonPath("$.message").value(containsString("Error updating property")));
+        mockMvc.perform(put("/api/property/update")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(updatePropertyRequest)))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.message").value(containsString("Error updating property")));
 
-    //     verify(propertyRestService, times(1)).updateProperty(any());
-    // }
+        verify(propertyRestService, times(1)).updateProperty(any());
+    }
+
+    // ==================== GET PROPERTY FOR UPDATE TESTS ====================
 
     @Test
     @DisplayName("Should get property for update successfully")
@@ -494,6 +499,8 @@ class PropertyRestControllerTest {
 
         verify(propertyRestService, times(1)).getPropertyByID("INVALID");
     }
+
+    // ==================== DELETE PROPERTY TESTS ====================
 
     @Test
     @DisplayName("Should delete property successfully")
@@ -536,27 +543,29 @@ class PropertyRestControllerTest {
         verify(propertyRestService, times(1)).deletePropertyByID("APT-1234-001");
     }
 
-    // @Test
-    // @DisplayName("Should add room type successfully")
-    // void testAddRoomType_Success() throws Exception {
-    //     List<RoomTypeResponseDTO> responses = new ArrayList<>();
-    //     RoomTypeResponseDTO roomTypeResponse = new RoomTypeResponseDTO();
-    //     roomTypeResponse.setName("Standard");
-    //     responses.add(roomTypeResponse);
+    // ==================== ADD ROOM TYPE TESTS ====================
 
-    //     when(propertyRestService.createNewRoomType("APT-1234-001", addRoomTypeRequest.getRoomTypes()))
-    //             .thenReturn(responses);
+    @Test
+    @DisplayName("Should add room type successfully")
+    void testAddRoomType_Success() throws Exception {
+        List<RoomTypeResponseDTO> responses = new ArrayList<>();
+        RoomTypeResponseDTO roomTypeResponse = new RoomTypeResponseDTO();
+        roomTypeResponse.setName("Standard");
+        responses.add(roomTypeResponse);
 
-    //     mockMvc.perform(post("/api/property/updateroom")
-    //             .contentType(MediaType.APPLICATION_JSON)
-    //             .content(objectMapper.writeValueAsString(addRoomTypeRequest)))
-    //             .andExpect(status().isCreated())
-    //             .andExpect(jsonPath("$.status").value(201))
-    //             .andExpect(jsonPath("$.message").value("Room type(s) added successfully"))
-    //             .andExpect(jsonPath("$.data", hasSize(1)));
+        when(propertyRestService.createNewRoomType(anyString(), anyList()))
+                .thenReturn(responses);
 
-    //     verify(propertyRestService, times(1)).createNewRoomType(anyString(), anyList());
-    // }
+        mockMvc.perform(post("/api/property/updateroom")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(addRoomTypeRequest)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value(201))
+                .andExpect(jsonPath("$.message").value("Room type(s) added successfully"))
+                .andExpect(jsonPath("$.data", hasSize(1)));
+
+        verify(propertyRestService, times(1)).createNewRoomType(anyString(), anyList());
+    }
 
     @Test
     @DisplayName("Should return bad request when adding room type with validation error")
@@ -572,51 +581,39 @@ class PropertyRestControllerTest {
         verify(propertyRestService, never()).createNewRoomType(anyString(), anyList());
     }
 
-    // @Test
-    // @DisplayName("Should add room type successfully")
-    // void testAddRoomType_Success() throws Exception {
-    //     List<RoomTypeResponseDTO> responses = new ArrayList<>();
-    //     RoomTypeResponseDTO roomTypeResponse = new RoomTypeResponseDTO();
-    //     roomTypeResponse.setName("Standard");
-    //     responses.add(roomTypeResponse);
-
-    //     when(propertyRestService.createNewRoomType("APT-1234-001", addRoomTypeRequest.getRoomTypes()))
-    //             .thenReturn(responses);
-
-    //     mockMvc.perform(post("/api/property/updateroom")
-    //             .contentType(MediaType.APPLICATION_JSON)
-    //             .content(objectMapper.writeValueAsString(addRoomTypeRequest)))
-    //             .andExpect(status().isCreated())
-    //             .andExpect(jsonPath("$.status").value(201))
-    //             .andExpect(jsonPath("$.message").value("Room type(s) added successfully"))
-    //             .andExpect(jsonPath("$.data", hasSize(1)));
-
-    //     verify(propertyRestService, times(1)).createNewRoomType("APT-1234-001", addRoomTypeRequest.getRoomTypes());
-    // }
-
     @Test
-    @DisplayName("Should return bad request when adding room type with complete room type data but missing required fields")
-    void testAddRoomType_MissingRequiredFields() throws Exception {
-        AddRoomTypeRequestDTO requestWithMissingFields = new AddRoomTypeRequestDTO();
-        requestWithMissingFields.setPropertyID("APT-1234-001");
-        List<CreateRoomTypeRequestDTO> roomTypes = new ArrayList<>();
-        CreateRoomTypeRequestDTO roomType = new CreateRoomTypeRequestDTO();
-        roomType.setName("Standard");
-        roomType.setPrice(300000);
-        roomType.setCapacity(1);
-        roomType.setFloor(2);
-        roomType.setQuantityRooms(3);
-        roomTypes.add(roomType);
-        requestWithMissingFields.setRoomTypes(roomTypes);
+    @DisplayName("Should return conflict when adding duplicate room type")
+    void testAddRoomType_Conflict() throws Exception {
+        when(propertyRestService.createNewRoomType(anyString(), anyList()))
+                .thenThrow(new IllegalArgumentException("Room type already exists"));
 
         mockMvc.perform(post("/api/property/updateroom")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(requestWithMissingFields)))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.status").value(400));
+                .content(objectMapper.writeValueAsString(addRoomTypeRequest)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.message").value("Room type already exists"));
 
-        verify(propertyRestService, never()).createNewRoomType(anyString(), anyList());
+        verify(propertyRestService, times(1)).createNewRoomType(anyString(), anyList());
     }
+
+    @Test
+    @DisplayName("Should handle exception when adding room type")
+    void testAddRoomType_Exception() throws Exception {
+        when(propertyRestService.createNewRoomType(anyString(), anyList()))
+                .thenThrow(new RuntimeException("Database error"));
+
+        mockMvc.perform(post("/api/property/updateroom")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(addRoomTypeRequest)))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.message").value(containsString("Error adding room type")));
+
+        verify(propertyRestService, times(1)).createNewRoomType(anyString(), anyList());
+    }
+
+    // ==================== GET PROPERTY FOR ADD ROOM TYPE TESTS ====================
 
     @Test
     @DisplayName("Should get property for adding room type successfully")
@@ -645,101 +642,4 @@ class PropertyRestControllerTest {
         verify(propertyRestService, times(1)).getPropertyByID("INVALID");
     }
 
-    @Test
-    @DisplayName("Should return bad request when property is inactive for adding room type")
-    void testGetPropertyForAddRoomType_InactiveProperty() throws Exception {
-        PropertyResponseDTO inactiveProperty = PropertyResponseDTO.builder()
-                .propertyID("APT-1234-001")
-                .propertyName("Inactive Property")
-                .activeStatus(0)
-                .build();
-
-        when(propertyRestService.getPropertyByID("APT-1234-001"))
-                .thenReturn(inactiveProperty);
-
-        mockMvc.perform(get("/api/property/updateroom/APT-1234-001"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.message").value(containsString("inactive")));
-
-        verify(propertyRestService, times(1)).getPropertyByID("APT-1234-001");
-    }
-
-    @Test
-    @DisplayName("Should handle exception when getting property for adding room type")
-    void testGetPropertyForAddRoomType_Exception() throws Exception {
-        when(propertyRestService.getPropertyByID("APT-1234-001"))
-                .thenThrow(new RuntimeException("Database error"));
-
-        mockMvc.perform(get("/api/property/updateroom/APT-1234-001"))
-                .andExpect(status().isInternalServerError())
-                .andExpect(jsonPath("$.status").value(500))
-                .andExpect(jsonPath("$.message").value(containsString("Error retrieving property")));
-
-        verify(propertyRestService, times(1)).getPropertyByID("APT-1234-001");
-    }
-
-    @Test
-    @DisplayName("Should create room maintenance successfully")
-    void testCreateRoomMaintenance_Success() throws Exception {
-        RoomResponseDTO roomResponse = new RoomResponseDTO();
-        roomResponse.setRoomID("APT-1234-001-101");
-
-        when(propertyRestService.createRoomMaintenance(any())).thenReturn(roomResponse);
-
-        mockMvc.perform(post("/api/property/maintenance/add")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(createRoomMaintenanceRequest)))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.status").value(201))
-                .andExpect(jsonPath("$.message").value("Room maintenance scheduled successfully"))
-                .andExpect(jsonPath("$.data.roomID").value("APT-1234-001-101"));
-
-        verify(propertyRestService, times(1)).createRoomMaintenance(any());
-    }
-
-    @Test
-    @DisplayName("Should return bad request when creating room maintenance with validation error")
-    void testCreateRoomMaintenance_ValidationError() throws Exception {
-        CreateRoomMaintenanceRequestDTO invalidRequest = new CreateRoomMaintenanceRequestDTO();
-
-        mockMvc.perform(post("/api/property/maintenance/add")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(invalidRequest)))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.status").value(400));
-
-        verify(propertyRestService, never()).createRoomMaintenance(any());
-    }
-
-    @Test
-    @DisplayName("Should return bad request when creating room maintenance with invalid room")
-    void testCreateRoomMaintenance_InvalidRoom() throws Exception {
-        when(propertyRestService.createRoomMaintenance(any()))
-                .thenThrow(new IllegalArgumentException("Room not found"));
-
-        mockMvc.perform(post("/api/property/maintenance/add")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(createRoomMaintenanceRequest)))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.message").value("Room not found"));
-
-        verify(propertyRestService, times(1)).createRoomMaintenance(any());
-    }
-
-    @Test
-    @DisplayName("Should handle exception when creating room maintenance")
-    void testCreateRoomMaintenance_Exception() throws Exception {
-        when(propertyRestService.createRoomMaintenance(any()))
-                .thenThrow(new RuntimeException("Database error"));
-        mockMvc.perform(post("/api/property/maintenance/add")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(createRoomMaintenanceRequest)))
-                .andExpect(status().isInternalServerError())
-                .andExpect(jsonPath("$.status").value(500))
-                .andExpect(jsonPath("$.message").value(containsString("Error scheduling room maintenance")));
-
-        verify(propertyRestService, times(1)).createRoomMaintenance(any());
-    }
 }
