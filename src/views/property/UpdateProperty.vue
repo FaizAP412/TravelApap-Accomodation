@@ -106,6 +106,8 @@ function validateForm(): boolean {
   for (let i = 0; i < form.value.roomTypes.length; i++) {
     const rt = form.value.roomTypes[i]
 
+    if (!rt) continue
+
     if (!rt.capacity || rt.capacity < 1) {
       generalError.value = `Room type ${i + 1}: Capacity must be at least 1`
       return false

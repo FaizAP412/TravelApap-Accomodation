@@ -304,6 +304,8 @@ function validateForm(): boolean {
   for (let i = 0; i < roomTypes.value.length; i++) {
     const rt = roomTypes.value[i]
 
+    if (!rt) continue
+
     if (!rt.name.trim()) {
       generalError.value = `Room type ${i + 1}: Name is required`
       return false
