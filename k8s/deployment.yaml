@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: accommodation-1
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: accommodation-1
+  template:
+    metadata:
+      labels:
+        app: accommodation-1
+    spec:
+      containers:
+        - name: springboot-container
+          image: faizakrampribadi/accommodation-be:REPLACE_ME_TAG
+          ports:
+            - containerPort: 8080
+          env:
+            - name: DATABASE_URL_PROD
+              valueFrom:
+                configMapKeyRef:
+                  name: accommodation-1-config
+                  key: DATABASE_URL_PROD
+            - name: DATABASE_USERNAME
+              valueFrom:
+                configMapKeyRef:
+                  name: accommodation-1-config
+                  key: DATABASE_USERNAME
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: accommodation-1-secret
+                  key: DATABASE_PASSWORD
+            - name: JWT_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: accommodation-1-secret
+                  key: JWT_SECRET_KEY
