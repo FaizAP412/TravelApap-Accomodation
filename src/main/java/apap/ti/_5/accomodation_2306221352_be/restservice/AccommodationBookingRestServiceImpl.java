@@ -14,7 +14,6 @@ import apap.ti._5.accomodation_2306221352_be.restdto.response.accomodationbookin
 import apap.ti._5.accomodation_2306221352_be.restdto.response.property.PropertyRevenueResponseDTO;
 import lombok.RequiredArgsConstructor;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -247,14 +246,14 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
         boolean breakfastOld = booking.isBreakfast();
 
         // Add breakfast cost untuk hari-hari baru
-        if (breakfastNew != breakfastOld && breakfastNew == true) {
+        if (breakfastNew != breakfastOld && breakfastNew) {
             totalPriceNew += 50000L * totalDaysNew;
         }
 
         // Hitung extra pay atau refund
-        long extraPayAmount = 0L;
-        long refundAmount = 0L;
-        int newStatus = booking.getStatus();
+        long extraPayAmount;
+        long refundAmount;
+        int newStatus;
 
         if (totalPriceNew > totalPriceOld) {
             // Harga naik = ada extra pay
@@ -329,6 +328,41 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
             // Status tetap 1
         }
 
+        booking.setUpdatedAt(LocalDateTime.now());
+
+        // Update property income
+        property.setIncome((int)(currentIncome + incomeToAdd));
+        property.setUpdatedAt(LocalDateTime.now());
+
+        // Save updates
+        AccommodationBooking updatedBooking = bookingRepository.save(booking);
+        propertyRepository.save(property);
+
+        return convertToDetailDTO(updatedBooking);
+    }
+
+    @Override
+    public AccommodationBookingResponseDTO updatePaymentStatus(UpdateBookingStatusRequestDTO request) {
+        // Validasi booking exists
+        AccommodationBooking booking = bookingRepository.findById(request.getBookingID()).orElse(null);
+        if (booking == null) {
+            throw new IllegalArgumentException("Booking not found with ID: " + request.getBookingID());
+        }
+
+        // Validasi hanya status 0 (Waiting for Payment) yang bisa diupdate oleh Bill service
+        if (booking.getStatus() != 0) {
+            throw new IllegalArgumentException("Only bookings with status 'Waiting for Payment' can be updated");
+        }
+
+        // Get property untuk update income
+        Property property = booking.getRoom().getRoomType().getProperty();
+        long currentIncome = property.getIncome() > 0 ? property.getIncome() : 0;
+
+        // Tambahkan total price ke income property
+        long incomeToAdd = booking.getTotalPrice();
+        
+        // Update booking status menjadi Payment Confirmed
+        booking.setStatus(1);
         booking.setUpdatedAt(LocalDateTime.now());
 
         // Update property income

@@ -41,6 +41,7 @@ public class AccomodationBookingRestController {
     public static final String CREATE_BOOKING_WITH_ROOM = BASE_URL + "/create/{roomId}";
     public static final String UPDATE_BOOKING = BASE_URL + "/update";
     public static final String PAY_BOOKING = BASE_URL + "/status/pay";
+    public static final String UPDATE_PAYMENT_STATUS = BASE_URL + "/payment/confirm";
     public static final String CANCEL_BOOKING = BASE_URL + "/status/cancel";
     public static final String REFUND_BOOKING = BASE_URL + "/status/refund";
     public static final String CHART_URL = BASE_URL + "/chart";
@@ -211,8 +212,48 @@ public class AccomodationBookingRestController {
         }
     }
 
-    @PostMapping(PAY_BOOKING)
-    public ResponseEntity<BaseResponseDTO<AccommodationBookingResponseDTO>> payBooking(
+    // @PostMapping(PAY_BOOKING)
+    // public ResponseEntity<BaseResponseDTO<AccommodationBookingResponseDTO>> payBooking(
+    //         @Valid @RequestBody UpdateBookingStatusRequestDTO request,
+    //         BindingResult bindingResult) {
+        
+    //     var baseResponseDTO = new BaseResponseDTO<AccommodationBookingResponseDTO>();
+
+    //     if (bindingResult.hasErrors()) {
+    //         StringBuilder errorMessages = new StringBuilder();
+    //         bindingResult.getAllErrors().forEach(error -> 
+    //             errorMessages.append(error.getDefaultMessage()).append("; ")
+    //         );
+            
+    //         baseResponseDTO.setStatus(HttpStatus.BAD_REQUEST.value());
+    //         baseResponseDTO.setMessage(errorMessages.toString());
+    //         baseResponseDTO.setTimestamp(new Date());
+    //         return new ResponseEntity<>(baseResponseDTO, HttpStatus.BAD_REQUEST);
+    //     }
+
+    //     try {
+    //         AccommodationBookingResponseDTO booking = bookingRestService.payBooking(request);
+            
+    //         baseResponseDTO.setStatus(HttpStatus.OK.value());
+    //         baseResponseDTO.setMessage("Payment confirmed successfully");
+    //         baseResponseDTO.setTimestamp(new Date());
+    //         baseResponseDTO.setData(booking);
+    //         return new ResponseEntity<>(baseResponseDTO, HttpStatus.OK);
+    //     } catch (IllegalArgumentException e) {
+    //         baseResponseDTO.setStatus(HttpStatus.BAD_REQUEST.value());
+    //         baseResponseDTO.setMessage(e.getMessage());
+    //         baseResponseDTO.setTimestamp(new Date());
+    //         return new ResponseEntity<>(baseResponseDTO, HttpStatus.BAD_REQUEST);
+    //     } catch (Exception e) {
+    //         baseResponseDTO.setStatus(HttpStatus.INTERNAL_SERVER_ERROR.value());
+    //         baseResponseDTO.setMessage("Error processing payment: " + e.getMessage());
+    //         baseResponseDTO.setTimestamp(new Date());
+    //         return new ResponseEntity<>(baseResponseDTO, HttpStatus.INTERNAL_SERVER_ERROR);
+    //     }
+    // }
+
+    @PutMapping(PAY_BOOKING)
+    public ResponseEntity<BaseResponseDTO<AccommodationBookingResponseDTO>> updatePaymentStatus(
             @Valid @RequestBody UpdateBookingStatusRequestDTO request,
             BindingResult bindingResult) {
         
@@ -231,10 +272,10 @@ public class AccomodationBookingRestController {
         }
 
         try {
-            AccommodationBookingResponseDTO booking = bookingRestService.payBooking(request);
+            AccommodationBookingResponseDTO booking = bookingRestService.updatePaymentStatus(request);
             
             baseResponseDTO.setStatus(HttpStatus.OK.value());
-            baseResponseDTO.setMessage("Payment confirmed successfully");
+            baseResponseDTO.setMessage("Payment status updated successfully");
             baseResponseDTO.setTimestamp(new Date());
             baseResponseDTO.setData(booking);
             return new ResponseEntity<>(baseResponseDTO, HttpStatus.OK);
@@ -245,7 +286,7 @@ public class AccomodationBookingRestController {
             return new ResponseEntity<>(baseResponseDTO, HttpStatus.BAD_REQUEST);
         } catch (Exception e) {
             baseResponseDTO.setStatus(HttpStatus.INTERNAL_SERVER_ERROR.value());
-            baseResponseDTO.setMessage("Error processing payment: " + e.getMessage());
+            baseResponseDTO.setMessage("Error updating payment status: " + e.getMessage());
             baseResponseDTO.setTimestamp(new Date());
             return new ResponseEntity<>(baseResponseDTO, HttpStatus.INTERNAL_SERVER_ERROR);
         }

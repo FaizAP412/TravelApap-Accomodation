@@ -16,6 +16,7 @@ public interface AccommodationBookingRestService {
     AccommodationBookingResponseDTO createNewBooking(CreateAccomodationBookingRequestDTO booking);
     AccommodationBookingResponseDTO updateBooking(UpdateAccomodationBookingRequestDTO booking);
     AccommodationBookingResponseDTO payBooking(UpdateBookingStatusRequestDTO request);
+    AccommodationBookingResponseDTO updatePaymentStatus(UpdateBookingStatusRequestDTO request);
     AccommodationBookingResponseDTO cancelBooking(UpdateBookingStatusRequestDTO request);
     AccommodationBookingResponseDTO refundBooking(UpdateBookingStatusRequestDTO request);
     BookingChartResponseDTO getRevenueChart(Integer month, Integer year);
