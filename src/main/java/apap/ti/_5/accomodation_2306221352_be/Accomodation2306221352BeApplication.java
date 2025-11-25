@@ -24,7 +24,8 @@ public class Accomodation2306221352BeApplication {
             PropertyRepository propertyRepository,
             RoomTypeRepository roomTypeRepository,
             RoomRepository roomRepository,
-            AccommodationBookingRepository bookingRepository) {
+            AccommodationBookingRepository bookingRepository,
+            apap.ti._5.accomodation_2306221352_be.restservice.ExternalApiService externalApiService) {
         
         return args -> {
             // Check if data already exists
@@ -35,10 +36,32 @@ public class Accomodation2306221352BeApplication {
 
             System.out.println("🔄 Initializing dummy data...");
 
-            // ==================== CREATE PROPERTIES ====================
-            UUID ownerId1 = UUID.fromString("550e8400-e29b-41d4-a716-446655440001");
-            UUID ownerId2 = UUID.fromString("550e8400-e29b-41d4-a716-446655440002");
+            // ==================== FETCH OWNERS FROM RENTAL-APP ====================
+            System.out.println("🔄 Fetching Accommodation Owners from rental-app...");
+            var owners = externalApiService.getAccommodationOwners();
+            
+            UUID ownerId1;
+            UUID ownerId2;
+            String ownerName1;
+            String ownerName2;
 
+            if (owners != null && owners.size() >= 2) {
+                System.out.println("✅ Found " + owners.size() + " Accommodation Owners");
+                ownerId1 = owners.get(0).getId();
+                ownerId2 = owners.get(1).getId();
+                ownerName1 = owners.get(0).getName();
+                ownerName2 = owners.get(1).getName();
+                System.out.println("   Owner 1: " + ownerName1 + " (" + ownerId1 + ")");
+                System.out.println("   Owner 2: " + ownerName2 + " (" + ownerId2 + ")");
+            } else {
+                System.err.println("⚠️  Could not fetch owners from rental-app, using fallback UUIDs");
+                ownerId1 = UUID.fromString("550e8400-e29b-41d4-a716-446655440001");
+                ownerId2 = UUID.fromString("550e8400-e29b-41d4-a716-446655440002");
+                ownerName1 = "Owner 1";
+                ownerName2 = "Owner 2";
+            }
+
+            // ==================== CREATE PROPERTIES ====================
             Property prop1 = Property.builder()
                     .propertyID("HOT-E29B-001")
                     .propertyName("Hotel Mewah Jakarta")
@@ -49,7 +72,7 @@ public class Accomodation2306221352BeApplication {
                     .totalRoom(6)
                     .activeStatus(1)
                     .income(5000000)
-                    .ownerName("Ahmad Wijaya")
+                    .ownerName(ownerName1)
                     .ownerID(ownerId1)
                     .createdAt(LocalDateTime.now())
                     .updatedAt(LocalDateTime.now())
@@ -65,7 +88,7 @@ public class Accomodation2306221352BeApplication {
                     .totalRoom(5)
                     .activeStatus(1)
                     .income(3500000)
-                    .ownerName("Rina Kusuma")
+                    .ownerName(ownerName2)
                     .ownerID(ownerId2)
                     .createdAt(LocalDateTime.now())
                     .updatedAt(LocalDateTime.now())
@@ -81,7 +104,7 @@ public class Accomodation2306221352BeApplication {
                     .totalRoom(4)
                     .activeStatus(1)
                     .income(2000000)
-                    .ownerName("Ahmad Wijaya")
+                    .ownerName(ownerName1)
                     .ownerID(ownerId1)
                     .createdAt(LocalDateTime.now())
                     .updatedAt(LocalDateTime.now())
@@ -97,7 +120,7 @@ public class Accomodation2306221352BeApplication {
                     .totalRoom(3)
                     .activeStatus(1)
                     .income(1500000)
-                    .ownerName("Rina Kusuma")
+                    .ownerName(ownerName2)
                     .ownerID(ownerId2)
                     .createdAt(LocalDateTime.now())
                     .updatedAt(LocalDateTime.now())

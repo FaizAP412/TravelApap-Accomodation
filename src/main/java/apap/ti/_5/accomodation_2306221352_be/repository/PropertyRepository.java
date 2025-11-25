@@ -3,6 +3,7 @@ package apap.ti._5.accomodation_2306221352_be.repository;
 import apap.ti._5.accomodation_2306221352_be.model.Property;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.domain.Sort;
@@ -22,4 +23,9 @@ public interface PropertyRepository extends JpaRepository<Property, String> {
             @Param("type") Integer type,
             @Param("status") Integer status,
             Sort sort);
+
+    /**
+     * Find all properties owned by specific user (for Accommodation Owner role)
+     */
+    List<Property> findByOwnerID(UUID ownerID);
 }

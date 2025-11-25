@@ -1,0 +1,16 @@
+services:
+  accommodation-app-db:
+    image: postgres:17.5-alpine
+    ports:
+      - '35003:5432'
+    restart: 'no'
+    environment:
+      - POSTGRES_USER=travelapap
+      - POSTGRES_PASSWORD=2306221352
+      - POSTGRES_DB=Accommodation-2306221352
+    volumes:
+      - accommodation-app-db:/var/lib/postgresql/data
+
+volumes:
+  accommodation-app-db:
+    driver: local 

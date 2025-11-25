@@ -49,7 +49,6 @@ public class PropertyRestController {
         var baseResponseDTO = new BaseResponseDTO<List<PropertyResponseDTO>>();
 
         List<PropertyResponseDTO> properties;
-
         if (name != null || type != null || status != null) {
             properties = propertyRestService.getAllPropertiesWithFilter(name, type, status, sortBy);
         } else {
@@ -133,7 +132,6 @@ public class PropertyRestController {
         var baseResponseDTO = new BaseResponseDTO<PropertyResponseDTO>();
 
         try {
-            // Jika tanggal tidak diberikan, gunakan hari ini dan besok
             if (checkInDate == null || checkOutDate == null) {
                 checkInDate = LocalDate.now();
                 checkOutDate = LocalDate.now().plusDays(1);

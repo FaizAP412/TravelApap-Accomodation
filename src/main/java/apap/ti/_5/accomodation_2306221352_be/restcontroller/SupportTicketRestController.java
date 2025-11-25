@@ -92,6 +92,7 @@ public class SupportTicketRestController {
     @PostMapping(BASE_URL)
     public ResponseEntity<BaseResponseDTO<SupportTicketResponseDTO>> createTicket(
             @Valid @RequestBody CreateSupportTicketRequestDTO request,
+            @RequestHeader("Authorization") String authHeader,
             BindingResult bindingResult) {
 
         var baseResponseDTO = new BaseResponseDTO<SupportTicketResponseDTO>();
@@ -109,6 +110,10 @@ public class SupportTicketRestController {
         }
 
         try {
+            // Extract user info dari JWT token untuk memastikan user yang login
+            // Token sudah divalidasi di AuthTokenFilter
+            // Di sini kita ambil info user dari token untuk logging/audit
+            
             SupportTicketResponseDTO ticket = supportTicketService.createTicket(request);
 
             baseResponseDTO.setStatus(HttpStatus.CREATED.value());

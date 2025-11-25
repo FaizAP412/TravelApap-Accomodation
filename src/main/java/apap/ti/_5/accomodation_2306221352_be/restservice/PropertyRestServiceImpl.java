@@ -18,6 +18,8 @@ import apap.ti._5.accomodation_2306221352_be.restdto.response.roomtype.RoomTypeR
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cglib.core.Local;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,6 +44,59 @@ public class PropertyRestServiceImpl implements PropertyRestService {
     @Autowired
     private AccommodationBookingRepository bookingRepository;
 
+    // ===== Helper methods untuk extract JWT info dari SecurityContextHolder =====
+    
+    /**
+     * Get current user's role from JWT token in SecurityContext
+     */
+    private String getCurrentUserRole() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getAuthorities() != null 
+            && !authentication.getAuthorities().isEmpty()) {
+            return authentication.getAuthorities().iterator().next().getAuthority();
+        }
+        return null;
+    }
+
+    /**
+     * Get current user's ID from JWT token in SecurityContext
+     */
+    @SuppressWarnings("unchecked")
+    private String getCurrentUserId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getDetails() instanceof Map) {
+            Map<String, String> details = (Map<String, String>) authentication.getDetails();
+            return details.get("userId");
+        }
+        return null;
+    }
+
+    /**
+     * Check if current user is Accommodation Owner
+     */
+    private boolean isAccommodationOwner() {
+        return "Accomodation Owner".equals(getCurrentUserRole());
+    }
+
+    /**
+     * Check if current user is Superadmin
+     */
+    private boolean isSuperadmin() {
+        return "Superadmin".equals(getCurrentUserRole());
+    }
+
+    /**
+     * Verify if current user owns the property
+     */
+    private void verifyOwnership(String propertyOwnerId) {
+        if (isAccommodationOwner()) {
+            String userId = getCurrentUserId();
+            if (!userId.equals(propertyOwnerId)) {
+                throw new SecurityException("You can only access properties you own");
+            }
+        }
+    }
+
     @Override
     public long countAllProperties() {
         return propertyRepository.count();
@@ -49,6 +104,17 @@ public class PropertyRestServiceImpl implements PropertyRestService {
 
     @Override
     public List<PropertyResponseDTO> getAllProperties() {
+        // Special logic: Accommodation Owner hanya bisa lihat property miliknya
+        if (isAccommodationOwner()) {
+            String userId = getCurrentUserId();
+            UUID ownerUUID = UUID.fromString(userId);
+            return propertyRepository.findByOwnerID(ownerUUID)
+                    .stream()
+                    .map(this::convertToDTO)
+                    .collect(Collectors.toList());
+        }
+        
+        // Superadmin dan Customer: lihat semua property
         return propertyRepository.findAll()
                 .stream()
                 .map(this::convertToDTO)

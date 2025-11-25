@@ -24,8 +24,8 @@ public class CorsConfig {
                         .allowedOrigins(origins)
                         .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                         .allowedHeaders("*")
-                        .allowCredentials(true)
-                        .exposedHeaders("Authorization");
+                        .allowCredentials(false);
+                        // .exposedHeaders("Authorization");
             }
         };
     }
