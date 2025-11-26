@@ -16,6 +16,7 @@ const getLinkClass = (path: string) => {
       <RouterLink to="/property" :class="getLinkClass('/property')">Property</RouterLink>
       <RouterLink to="/bookings" :class="getLinkClass('/bookings')">Booking</RouterLink>
       <RouterLink to="/bookings/revenue/chart" :class="getLinkClass('/bookings/revenue/chart')">Statistics</RouterLink>
+      <RouterLink to="/tickets" :class="getLinkClass('/tickets')">Support</RouterLink>
     </nav>
   </header>
 </template>

@@ -10,6 +10,13 @@ import BookingDetailView from '@/views/accomodationbooking/BookingDetailView.vue
 import CreateBookingView from '@/views/accomodationbooking/CreateBookingView.vue'
 import EditBookingView from '@/views/accomodationbooking/EditBookingView.vue'
 import RevenueChartView from '@/views/accomodationbooking/RevenueChartView.vue'
+import PropertyReviewsView from '@/views/review/PropertyReviewsView.vue'
+import CustomerReviewsView from '@/views/review/CustomerReviewsView.vue'
+import CreateReviewView from '@/views/review/CreateReviewView.vue'
+import CreateMaintenanceView from '@/views/maintenance/CreateMaintenanceView.vue'
+import SupportTicketListView from '@/views/supportticket/SupportTicketListView.vue'
+import SupportTicketDetailView from '@/views/supportticket/SupportTicketDetailView.vue'
+import CreateSupportTicketView from '@/views/supportticket/CreateSupportTicketView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -68,6 +75,44 @@ const router = createRouter({
       path: '/bookings/revenue/chart',
       name: 'accomodation-booking-revenue-chart',
       component: RevenueChartView,
+    },
+    // Review Routes
+    {
+      path: '/reviews/property/:propertyId',
+      name: 'property-reviews',
+      component: PropertyReviewsView,
+    },
+    {
+      path: '/reviews/customer/:customerId',
+      name: 'customer-reviews',
+      component: CustomerReviewsView,
+    },
+    {
+      path: '/reviews/create/:bookingId',
+      name: 'create-review',
+      component: CreateReviewView,
+    },
+    // Maintenance Routes
+    {
+      path: '/maintenance/create/:roomId',
+      name: 'create-maintenance',
+      component: CreateMaintenanceView,
+    },
+    // Support Ticket Routes
+    {
+      path: '/tickets',
+      name: 'support-tickets',
+      component: SupportTicketListView,
+    },
+    {
+      path: '/tickets/:id',
+      name: 'support-ticket-detail',
+      component: SupportTicketDetailView,
+    },
+    {
+      path: '/tickets/create',
+      name: 'create-support-ticket',
+      component: CreateSupportTicketView,
     },
   ],
 })
