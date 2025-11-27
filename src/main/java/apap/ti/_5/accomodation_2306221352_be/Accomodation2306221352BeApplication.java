@@ -38,28 +38,18 @@ public class Accomodation2306221352BeApplication {
 
             // ==================== FETCH OWNERS FROM RENTAL-APP ====================
             System.out.println("🔄 Fetching Accommodation Owners from rental-app...");
-            var owners = externalApiService.getAccommodationOwners();
-            
+
             UUID ownerId1;
             UUID ownerId2;
             String ownerName1;
             String ownerName2;
 
-            if (owners != null && owners.size() >= 2) {
-                System.out.println("✅ Found " + owners.size() + " Accommodation Owners");
-                ownerId1 = owners.get(0).getId();
-                ownerId2 = owners.get(1).getId();
-                ownerName1 = owners.get(0).getName();
-                ownerName2 = owners.get(1).getName();
-                System.out.println("   Owner 1: " + ownerName1 + " (" + ownerId1 + ")");
-                System.out.println("   Owner 2: " + ownerName2 + " (" + ownerId2 + ")");
-            } else {
+            
                 System.err.println("⚠️  Could not fetch owners from rental-app, using fallback UUIDs");
                 ownerId1 = UUID.fromString("550e8400-e29b-41d4-a716-446655440001");
                 ownerId2 = UUID.fromString("550e8400-e29b-41d4-a716-446655440002");
                 ownerName1 = "Owner 1";
                 ownerName2 = "Owner 2";
-            }
 
             // ==================== CREATE PROPERTIES ====================
             Property prop1 = Property.builder()

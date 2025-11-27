@@ -7,6 +7,7 @@ import apap.ti._5.accomodation_2306221352_be.repository.AccommodationBookingRepo
 import apap.ti._5.accomodation_2306221352_be.repository.PropertyRepository;
 import apap.ti._5.accomodation_2306221352_be.repository.RoomTypeRepository;
 import apap.ti._5.accomodation_2306221352_be.repository.RoomRepository;
+import apap.ti._5.accomodation_2306221352_be.restdto.external.UserProfileDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.request.property.*;
 import apap.ti._5.accomodation_2306221352_be.restdto.request.room.CreateRoomMaintenanceRequestDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.request.roomtype.UpdateRoomTypeRequestDTO;
@@ -43,6 +44,9 @@ public class PropertyRestServiceImpl implements PropertyRestService {
 
     @Autowired
     private AccommodationBookingRepository bookingRepository;
+
+    @Autowired
+    private ExternalApiService externalApiService;
 
     // ===== Helper methods untuk extract JWT info dari SecurityContextHolder =====
     
@@ -95,6 +99,14 @@ public class PropertyRestServiceImpl implements PropertyRestService {
                 throw new SecurityException("You can only access properties you own");
             }
         }
+    }
+
+    // Test External API
+    @Override
+    public UserProfileDTO getUserProfile() {
+        String userIdStr = getCurrentUserId();
+        UserProfileDTO userProfile = externalApiService.getUserProfile(userIdStr);
+        return userProfile;
     }
 
     @Override

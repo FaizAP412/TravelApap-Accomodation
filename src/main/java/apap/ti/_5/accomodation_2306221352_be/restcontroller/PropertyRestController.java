@@ -12,6 +12,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.*;
 
+import apap.ti._5.accomodation_2306221352_be.restdto.external.UserProfileDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.request.property.CreatePropertyRequestDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.request.property.UpdatePropertyRequestDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.request.room.CreateRoomMaintenanceRequestDTO;
@@ -38,6 +39,7 @@ public class PropertyRestController {
     public static final String GET_UPDATE_ROOM = BASE_URL + "/updateroom/{id}";
     public static final String UPDATE_ROOM = BASE_URL + "/updateroom";
     public static final String ADD_MAINTENANCE = BASE_URL + "/maintenance/add";
+    public static final String CHECK_USER_PROFILE = BASE_URL + "/user";
 
     @GetMapping(BASE_URL)
     public ResponseEntity<BaseResponseDTO<List<PropertyResponseDTO>>> getAllProperties(
@@ -60,6 +62,20 @@ public class PropertyRestController {
         baseResponseDTO.setTimestamp(new Date());
         baseResponseDTO.setData(properties);
         
+        return new ResponseEntity<>(baseResponseDTO, HttpStatus.OK);
+    }
+
+    @GetMapping(CHECK_USER_PROFILE)
+    public ResponseEntity<BaseResponseDTO<UserProfileDTO>> checkUserProfile() {
+        var baseResponseDTO = new BaseResponseDTO<UserProfileDTO>();
+
+        UserProfileDTO userProfile = propertyRestService.getUserProfile();
+
+        baseResponseDTO.setStatus(HttpStatus.OK.value());
+        baseResponseDTO.setMessage("User profile retrieved successfully");
+        baseResponseDTO.setTimestamp(new Date());
+        baseResponseDTO.setData(userProfile);
+
         return new ResponseEntity<>(baseResponseDTO, HttpStatus.OK);
     }
 

@@ -17,3 +17,4 @@ public class BaseResponseDTO<T> {
     private Date timestamp;
     private T data;
 }
+
