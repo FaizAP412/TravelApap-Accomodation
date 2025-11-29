@@ -1,22 +1,35 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import supportTicketService from '@/services/supportticket.service'
 import type { SupportTicket } from '@/interfaces/supportticket.interface'
+import { getCurrentUser, isCustomer, isAdmin, isVendor, canDeleteSupportTicket, UserRole, isRole } from '@/lib/rbac'
+import { toast } from 'vue-sonner'
 
 const router = useRouter()
+const currentUser = getCurrentUser()
 
 const tickets = ref<SupportTicket[]>([])
 const loading = ref(true)
 const error = ref<string | null>(null)
 
-// User info - temporary input until auth store is implemented
-const currentUserId = ref<string>('')
-const currentUserRole = ref<string>('Customer')
-
 // Filters
 const filterStatus = ref<number | undefined>(undefined)
 const filterServiceSource = ref<string>('')
+
+// Helper to get vendor's service source
+const getVendorServiceSource = (): string | undefined => {
+  if (!currentUser) return undefined
+  if (isRole(UserRole.ACCOMMODATION_OWNER)) return 'Accommodation'
+  if (isRole(UserRole.FLIGHT_AIRLINE)) return 'Flight'
+  if (isRole(UserRole.RENTAL_VENDOR)) return 'Vehicle Rental'
+  if (isRole(UserRole.INSURANCE_PROVIDER)) return 'Insurance'
+  if (isRole(UserRole.TOUR_PACKAGE_VENDOR)) return 'Package'
+  return undefined
+}
+
+// Computed
+const isCustomerRole = computed(() => isCustomer())
 
 const statusOptions = [
   { value: undefined, label: 'All Status' },
@@ -62,14 +75,35 @@ const loadTickets = async () => {
   error.value = null
 
   try {
-    // Customer only sees own tickets
-    const userId = currentUserRole.value === 'Customer' ? currentUserId.value : undefined
+    if (!currentUser) {
+      error.value = 'User not authenticated'
+      return
+    }
+
+    // RBAC filtering:
+    // - Admin: sees all tickets (userId = undefined)
+    // - Customer: sees only own tickets (userId = currentUser.id)
+    // - Vendor: sees tickets for their service (serviceSource based on role)
+    let userId: string | undefined = undefined
+    let serviceSource: string | undefined = filterServiceSource.value
+
+    if (isCustomer()) {
+      // Customer sees only their own tickets
+      userId = currentUser.id
+    } else if (isVendor() && !isAdmin()) {
+      // Vendor sees tickets for their service
+      // If no filter is applied, auto-filter by vendor's service
+      if (!filterServiceSource.value) {
+        serviceSource = getVendorServiceSource()
+      }
+    }
+    // Admin sees all (userId = undefined, serviceSource from filter only)
     
     const result = await supportTicketService.getAllTickets(
       userId,
       filterStatus.value,
-      filterServiceSource.value,
-      currentUserRole.value
+      serviceSource,
+      currentUser.roleName
     )
     
     tickets.value = result
@@ -90,36 +124,37 @@ const createTicket = () => {
 }
 
 const deleteTicket = async (ticket: SupportTicket) => {
+  if (!currentUser) {
+    toast.error('User not authenticated')
+    return
+  }
+
   if (!confirm(`Are you sure you want to delete ticket "${ticket.subject}"?`)) {
     return
   }
 
   if (ticket.status !== 0) {
-    alert('Only tickets with Open status can be deleted')
+    toast.error('Only tickets with Open status can be deleted')
     return
   }
 
   try {
     await supportTicketService.deleteTicket(
       ticket.ticketId,
-      currentUserId.value,
-      currentUserRole.value
+      currentUser.id,
+      currentUser.roleName
     )
     
+    toast.success('Ticket deleted successfully')
     // Reload tickets
     loadTickets()
   } catch (err: any) {
-    alert(err.message || 'Failed to delete ticket')
+    toast.error(err.message || 'Failed to delete ticket')
   }
 }
 
-const canDeleteTicket = (ticket: SupportTicket) => {
-  // Superadmin or ticket owner can delete if status is Open
-  const isOwner = ticket.userId === currentUserId.value
-  const isSuperadmin = currentUserRole.value === 'Superadmin'
-  const isOpen = ticket.status === 0
-  
-  return (isOwner || isSuperadmin) && isOpen
+const canDelete = (ticket: SupportTicket) => {
+  return canDeleteSupportTicket(ticket.userId, ticket.statusLabel)
 }
 
 onMounted(() => {
@@ -133,9 +168,14 @@ onMounted(() => {
       <div class="max-w-7xl mx-auto">
         <!-- Header -->
         <div class="flex justify-between items-center mb-6">
-          <h1 class="text-3xl font-bold text-gray-800">Support Tickets</h1>
+          <div>
+            <h1 class="text-3xl font-bold text-gray-800">Support Tickets</h1>
+            <p class="text-gray-600 mt-1">
+              {{ isCustomerRole ? 'Manage your support requests' : 'Manage customer support tickets' }}
+            </p>
+          </div>
           <button
-            v-if="currentUserRole === 'Customer'"
+            v-if="isCustomerRole"
             @click="createTicket"
             class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors font-semibold flex items-center gap-2"
           >
@@ -144,38 +184,6 @@ onMounted(() => {
             </svg>
             Create Ticket
           </button>
-        </div>
-
-        <!-- User Info (Temporary) -->
-        <div class="bg-white rounded-lg shadow-md p-4 mb-6">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label for="listUserId" class="block text-sm font-medium text-gray-700 mb-2">User ID</label>
-              <input
-                id="listUserId"
-                v-model="currentUserId"
-                type="text"
-                placeholder="Enter your user ID"
-                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              />
-            </div>
-            <div>
-              <label for="listUserRole" class="block text-sm font-medium text-gray-700 mb-2">User Role</label>
-              <select
-                id="listUserRole"
-                v-model="currentUserRole"
-                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              >
-                <option value="Customer">Customer</option>
-                <option value="Superadmin">Superadmin</option>
-                <option value="Accommodation Owner">Accommodation Owner</option>
-                <option value="Flight Provider">Flight Provider</option>
-                <option value="Rental Provider">Rental Provider</option>
-                <option value="Insurance Provider">Insurance Provider</option>
-                <option value="Package Provider">Package Provider</option>
-              </select>
-            </div>
-          </div>
         </div>
 
         <!-- Filters -->
@@ -288,7 +296,7 @@ onMounted(() => {
                       View
                     </button>
                     <button
-                      v-if="canDeleteTicket(ticket)"
+                      v-if="canDelete(ticket)"
                       @click="deleteTicket(ticket)"
                       class="text-red-600 hover:text-red-900"
                     >
@@ -303,11 +311,15 @@ onMounted(() => {
 
         <!-- Empty State -->
         <div v-else class="bg-white rounded-lg shadow-md p-8 text-center">
-          <p class="text-gray-500">No support tickets found</p>
+          <div class="text-6xl mb-4">🎫</div>
+          <h3 class="text-xl font-semibold text-gray-700 mb-2">No Support Tickets Found</h3>
+          <p class="text-gray-500 mb-6">
+            {{ isCustomerRole ? 'You haven\'t created any support tickets yet' : 'No tickets match your filters' }}
+          </p>
           <button
-            v-if="currentUserRole === 'Customer'"
+            v-if="isCustomerRole"
             @click="createTicket"
-            class="mt-4 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+            class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors"
           >
             Create Your First Ticket
           </button>

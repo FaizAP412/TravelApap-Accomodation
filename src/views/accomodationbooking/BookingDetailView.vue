@@ -89,6 +89,7 @@ const canWriteReview = () => {
   return isEligibleStatus && hasCheckedOut
 }
 
+
 const handleWriteReview = () => {
   if (!booking.value) return
   router.push(`/reviews/create/${booking.value.bookingID}`)

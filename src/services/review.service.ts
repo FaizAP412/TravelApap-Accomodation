@@ -1,5 +1,6 @@
 import axios, { AxiosError } from 'axios'
 import type { AccommodationReview, CreateReviewRequest, BaseResponse } from '@/interfaces/review.interface'
+import { getAuthToken } from '@/lib/auth'
 
 const baseReviewUrl = import.meta.env.VITE_API_URL + '/reviews'
 
@@ -26,13 +27,19 @@ export class ReviewService {
     userRole?: string
   ): Promise<AccommodationReview[]> {
     try {
+      const token = getAuthToken();
       const params: Record<string, any> = {}
       if (ownerId) params.ownerId = ownerId
       if (userRole) params.userRole = userRole
 
       const response = await axios.get<BaseResponse<AccommodationReview[]>>(
         `${baseReviewUrl}/property/${propertyId}`,
-        { params }
+        { 
+          headers: {
+            Authorization: `Bearer ${token}`
+          },
+          params 
+        }
       )
       return response.data.data || []
     } catch (error) {
@@ -52,8 +59,12 @@ export class ReviewService {
    */
   async getReviewsByCustomer(customerId: string): Promise<AccommodationReview[]> {
     try {
+      const token = getAuthToken();
       const response = await axios.get<BaseResponse<AccommodationReview[]>>(
-        `${baseReviewUrl}/customer/${customerId}`
+        `${baseReviewUrl}/customer/${customerId}`,
+        { headers: {
+          Authorization: `Bearer ${token}`
+        }}
       )
       return response.data.data || []
     } catch (error) {
@@ -82,10 +93,15 @@ export class ReviewService {
       const params: Record<string, any> = {}
       if (userId) params.userId = userId
       if (userRole) params.userRole = userRole
-
+      const token = getAuthToken();
       const response = await axios.get<BaseResponse<AccommodationReview>>(
         `${baseReviewUrl}/${reviewId}`,
-        { params }
+        { 
+          headers: {
+            Authorization: `Bearer ${token}`
+          },
+          params 
+        }
       )
       return response.data.data || null
     } catch (error) {
@@ -109,10 +125,14 @@ export class ReviewService {
     customerId: string
   ): Promise<AccommodationReview | null> {
     try {
+      const token = getAuthToken();
       const response = await axios.post<BaseResponse<AccommodationReview>>(
         baseReviewUrl,
         request,
         {
+          headers: {
+            Authorization: `Bearer ${token}`
+          },
           params: { customerId }
         }
       )

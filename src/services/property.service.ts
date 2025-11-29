@@ -1,5 +1,6 @@
 import axios, { AxiosError } from 'axios'
 import type { Property, BaseResponse, PropertyRequest, UpdatePropertyRequest, CreateRoomTypeRequest, CreateRoomMaintenanceRequest, RoomMaintenanceResponse } from '@/interfaces/property.interface'
+import { getAuthToken } from '@/lib/auth'
 
 const basePropertyUrl = import.meta.env.VITE_API_URL + '/property'
 
@@ -33,8 +34,13 @@ export class PropertyService {
       if (type !== undefined) params.type = type
       if (status !== undefined) params.status = status
       if (sortBy) params.sortBy = sortBy
-
-      const response = await axios.get<BaseResponse<Property[]>>(basePropertyUrl, { params })
+      const token = getAuthToken();
+      const response = await axios.get<BaseResponse<Property[]>>(basePropertyUrl, { 
+        headers: { 
+          Authorization: `Bearer ${token}` 
+        }, 
+        params 
+      })
       return response.data.data || []
     } catch (error) {
       const err = error as AxiosError<any>
@@ -59,8 +65,14 @@ export class PropertyService {
       const params: Record<string, any> = {}
       if (checkInDate) params.checkInDate = checkInDate
       if (checkOutDate) params.checkOutDate = checkOutDate
+      const token = getAuthToken();
 
-      const response = await axios.get<BaseResponse<Property>>(`${basePropertyUrl}/${id}`, { params })
+      const response = await axios.get<BaseResponse<Property>>(`${basePropertyUrl}/${id}`, { 
+        headers: { 
+          Authorization: `Bearer ${token}` 
+        }, 
+        params 
+      })
       return response.data.data || null
     } catch (error) {
       const err = error as AxiosError<any>
@@ -77,10 +89,13 @@ export class PropertyService {
    */
   async createProperty(payload: PropertyRequest): Promise<Property> {
     try {
+      const token = getAuthToken();
       const response = await axios.post<BaseResponse<Property>>(
         `${basePropertyUrl}/create`,
-        payload
-      )
+        payload, { headers: {
+        Authorization: `Bearer ${token}`
+        }
+      })
 
       if (!response.data.data) {
         throw new Error(response.data.message || 'Failed to create property')
@@ -102,7 +117,10 @@ export class PropertyService {
    */
   async getPropertyForEdit(id: string): Promise<Property | null> {
     try {
-      const response = await axios.get<BaseResponse<Property>>(`${basePropertyUrl}/update/${id}`)
+      const token = getAuthToken();
+      const response = await axios.get<BaseResponse<Property>>(`${basePropertyUrl}/update/${id}`, { headers: {
+        Authorization: `Bearer ${token}`
+      }})
       return response.data.data || null
     } catch (error) {
       const err = error as AxiosError<any>
@@ -119,9 +137,13 @@ export class PropertyService {
    */
   async updateProperty(payload: UpdatePropertyRequest): Promise<Property> {
     try {
+      const token = getAuthToken();
       const response = await axios.put<BaseResponse<Property>>(
         `${basePropertyUrl}/update`,
-        payload
+        payload,
+        { headers: {
+          Authorization: `Bearer ${token}`
+        }}
       )
 
       if (!response.data.data) {
@@ -145,8 +167,12 @@ export class PropertyService {
    */
   async deleteProperty(id: string): Promise<string> {
     try {
+      const token = getAuthToken();
       const response = await axios.delete<BaseResponse<any>>(
-        `${basePropertyUrl}/delete/${id}`
+        `${basePropertyUrl}/delete/${id}`,
+        { headers: {
+          Authorization: `Bearer ${token}`
+        }}
       )
 
       const message = response.data.message || 'Property deactivated successfully'
@@ -173,12 +199,14 @@ export class PropertyService {
         propertyID: propertyId,
         roomTypes: roomTypes
       }
-
+      const token = getAuthToken();
       console.log('📤 Sending payload:', JSON.stringify(payload, null, 2))
 
       const response = await axios.post<BaseResponse<any>>(
         `${basePropertyUrl}/updateroom`,
-        payload
+        payload, { headers: {
+          Authorization: `Bearer ${token}`
+        }}
       )
 
       const message = response.data.message || 'Room types added successfully'
@@ -201,10 +229,13 @@ export class PropertyService {
   async createRoomMaintenance(maintenanceRequest: CreateRoomMaintenanceRequest): Promise<RoomMaintenanceResponse> {
     try {
       console.log('📤 Creating room maintenance:', JSON.stringify(maintenanceRequest, null, 2))
-
+      const token = getAuthToken();
       const response = await axios.post<BaseResponse<RoomMaintenanceResponse>>(
         `${basePropertyUrl}/maintenance/add`,
-        maintenanceRequest
+        maintenanceRequest,
+        { headers: {
+          Authorization: `Bearer ${token}`
+        }}
       )
 
       const message = response.data.message || 'Room maintenance scheduled successfully'

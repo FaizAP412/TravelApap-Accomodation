@@ -1,5 +1,6 @@
 import axios, { AxiosError } from 'axios'
 import type { AccommodationBooking, BaseResponse } from '@/interfaces/booking.interface'
+import { getAuthToken } from '@/lib/auth'
 
 const baseBookingUrl = import.meta.env.VITE_API_URL + '/bookings'
 const basePropertyUrl = import.meta.env.VITE_API_URL + '/property'
@@ -21,14 +22,19 @@ export class BookingService {
    * @returns Array of bookings or empty array on error
    */
   async getAllBookings(status?: number | null, search?: string): Promise<AccommodationBooking[]> {
+    const token = getAuthToken();
     try {
       const params: Record<string, any> = {}
       if (status !== null && status !== undefined) params.status = status
       if (search && search.trim()) params.search = search.trim()
 
       console.log('📡 Fetching bookings with params:', params)
-      const response = await axios.get<BaseResponse<AccommodationBooking[]>>(baseBookingUrl, { params })
-      
+      const response = await axios.get<BaseResponse<AccommodationBooking[]>>(baseBookingUrl, { 
+        headers: { 
+          Authorization: `Bearer ${token}` 
+        }, 
+        params 
+      })
       console.log('✅ Bookings response:', response.data)
       return response.data.data || []
     } catch (error) {
@@ -46,7 +52,10 @@ export class BookingService {
   async getBookingDetail(id: string): Promise<AccommodationBooking | null> {
     try {
       console.log('📡 Fetching booking detail:', id)
-      const response = await axios.get<BaseResponse<AccommodationBooking>>(`${baseBookingUrl}/${id}`)
+      const token = getAuthToken();
+      const response = await axios.get<BaseResponse<AccommodationBooking>>(`${baseBookingUrl}/${id}`, { headers: {
+        Authorization: `Bearer ${token}`
+      }})
       
       console.log('✅ Booking detail response:', response.data)
       return response.data.data || null
@@ -74,11 +83,17 @@ export class BookingService {
       const params: Record<string, any> = {}
       if (checkInDate) params.checkInDate = checkInDate
       if (checkOutDate) params.checkOutDate = checkOutDate
+      const token = getAuthToken();
 
       console.log('📡 Fetching prefill booking data for room:', roomId, params)
       const response = await axios.get<BaseResponse<any>>(
         `${baseBookingUrl}/create/${roomId}`,
-        { params }
+        { 
+          headers: {
+            Authorization: `Bearer ${token}`
+          },
+          params 
+        }
       )
 
       console.log('✅ Prefill booking response:', response.data)
@@ -96,9 +111,13 @@ export class BookingService {
    */
   async getPropertiesForBooking(): Promise<any[]> {
     try {
+      const token = getAuthToken();
       console.log('📡 Fetching properties for booking')
       const response = await axios.get<BaseResponse<any[]>>(
-        `${basePropertyUrl}?status=1`
+        `${basePropertyUrl}?status=1`,
+        { headers: {
+          Authorization: `Bearer ${token}`
+        }}
       )
 
       console.log('✅ Properties response:', response.data)
@@ -117,9 +136,13 @@ export class BookingService {
    */
   async getRoomTypesByProperty(propertyId: string): Promise<any[]> {
     try {
+      const token = getAuthToken();
       console.log('📡 Fetching room types for property:', propertyId)
       const response = await axios.get<BaseResponse<any>>(
-        `${basePropertyUrl}/${propertyId}`
+        `${basePropertyUrl}/${propertyId}`,
+        { headers: {
+          Authorization: `Bearer ${token}`
+        }}
       )
 
       if (response.data.data?.listRoomType) {
@@ -153,11 +176,17 @@ export class BookingService {
       const params: Record<string, any> = {}
       if (checkInDate) params.checkInDate = checkInDate
       if (checkOutDate) params.checkOutDate = checkOutDate
+      const token = getAuthToken();
 
       console.log('📡 Fetching available rooms for room type:', roomTypeId, params)
       const response = await axios.get<BaseResponse<any[]>>(
         `${basePropertyUrl}/roomtype/${roomTypeId}/available-rooms`,
-        { params }
+        { 
+          headers: {
+            Authorization: `Bearer ${token}`
+          },
+          params 
+        }
       )
 
       console.log('✅ Available rooms response:', response.data)
@@ -177,10 +206,14 @@ export class BookingService {
    */
   async createBooking(payload: any): Promise<AccommodationBooking> {
     try {
+      const token = getAuthToken();
       console.log('📤 Creating booking:', payload)
       const response = await axios.post<BaseResponse<AccommodationBooking>>(
         `${baseBookingUrl}/create`,
-        payload
+        payload,
+        { headers: {
+          Authorization: `Bearer ${token}`
+        }}
       )
 
       if (!response.data.data) {
@@ -204,10 +237,14 @@ export class BookingService {
    */
   async updateBooking(payload: any): Promise<AccommodationBooking> {
     try {
+      const token = getAuthToken();
       console.log('📤 Updating booking:', payload)
       const response = await axios.put<BaseResponse<AccommodationBooking>>(
         `${baseBookingUrl}/update`,
-        payload
+        payload,
+        { headers: {
+          Authorization: `Bearer ${token}`
+        }}
       )
 
       if (!response.data.data) {
@@ -231,10 +268,14 @@ export class BookingService {
    */
   async payBooking(payload: { bookingID: string }): Promise<AccommodationBooking> {
     try {
+      const token = getAuthToken();
       console.log('📤 Confirming payment:', payload)
       const response = await axios.post<BaseResponse<AccommodationBooking>>(
         `${baseBookingUrl}/status/pay`,
-        payload
+        payload,
+        { headers: {
+          Authorization: `Bearer ${token}`
+        }}
       )
 
       if (!response.data.data) {
@@ -258,10 +299,14 @@ export class BookingService {
    */
   async cancelBooking(payload: { bookingID: string }): Promise<AccommodationBooking> {
     try {
+      const token = getAuthToken();
       console.log('📤 Cancelling booking:', payload)
       const response = await axios.post<BaseResponse<AccommodationBooking>>(
         `${baseBookingUrl}/status/cancel`,
-        payload
+        payload,
+        { headers: {
+          Authorization: `Bearer ${token}`
+        }}
       )
 
       if (!response.data.data) {
@@ -285,10 +330,14 @@ export class BookingService {
    */
   async refundBooking(payload: { bookingID: string }): Promise<AccommodationBooking> {
     try {
+      const token = getAuthToken();
       console.log('📤 Requesting refund:', payload)
       const response = await axios.post<BaseResponse<AccommodationBooking>>(
         `${baseBookingUrl}/status/refund`,
-        payload
+        payload,
+        { headers: {
+          Authorization: `Bearer ${token}`
+        }}
       )
 
       if (!response.data.data) {
@@ -313,6 +362,7 @@ export class BookingService {
    */
   async getRevenueChart(month?: number, year?: number): Promise<any> {
     try {
+      const token = getAuthToken();
       const params: Record<string, any> = {}
       if (month) params.month = month
       if (year) params.year = year
@@ -320,7 +370,12 @@ export class BookingService {
       console.log('📡 Fetching revenue chart data:', params)
       const response = await axios.get<BaseResponse<any>>(
         `${baseBookingUrl}/chart`,
-        { params }
+        { 
+          headers: {
+            Authorization: `Bearer ${token}`
+          },
+          params 
+        }
       )
 
       console.log('✅ Revenue chart raw response:', response.data.data)
@@ -328,8 +383,6 @@ export class BookingService {
       // ✅ TRANSFORM backend response to Chart.js format
       if (response.data.data && response.data.data.propertyRevenues) {
         const chartData = response.data.data
-        
-        // Filter properties dengan revenue > 0 untuk chart
         const activeProperties = chartData.propertyRevenues.filter(
           (p: any) => p.revenue > 0
         )

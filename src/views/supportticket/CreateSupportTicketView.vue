@@ -4,13 +4,20 @@ import { useRouter } from 'vue-router'
 import supportTicketService from '@/services/supportticket.service'
 import { ServiceSource } from '@/interfaces/supportticket.interface'
 import { useBookingStore } from '@/stores/accomodationbooking/booking.store'
+import { getCurrentUser } from '@/lib/auth'
+import { toast } from 'vue-sonner'
 
 const router = useRouter()
 const bookingStore = useBookingStore()
 
-// User info - temporary input until auth store is implemented
-const currentUserId = ref<string>('')
-const currentUserName = ref<string>('')
+// Get current user from auth
+const currentUser = getCurrentUser()
+
+// Redirect if not logged in
+if (!currentUser) {
+  toast.error('You must be logged in to create a support ticket')
+  router.push('/')
+}
 
 // Form data
 const selectedServiceSource = ref<string>('')
@@ -35,9 +42,7 @@ const serviceSourceOptions = [
 ]
 
 const isFormValid = computed(() => {
-  return currentUserId.value.trim() !== '' &&
-         currentUserName.value.trim() !== '' &&
-         selectedServiceSource.value !== '' &&
+  return selectedServiceSource.value !== '' &&
          selectedBookingId.value !== '' &&
          subject.value.trim() !== '' &&
          subject.value.length <= 500
@@ -58,11 +63,19 @@ watch(selectedServiceSource, async (newValue) => {
     // For Accommodation, we can use the existing booking store
     if (newValue === ServiceSource.ACCOMMODATION) {
       await bookingStore.fetchAllBookings()
-      availableBookings.value = bookingStore.bookings.map((booking: any) => ({
+      // Filter to only show current user's bookings
+      const userBookings = bookingStore.bookings.filter((booking: any) => 
+        booking.customerID === currentUser?.id
+      )
+      availableBookings.value = userBookings.map((booking: any) => ({
         id: booking.bookingID,
-        label: `${booking.bookingID} - ${booking.propertyName || 'Property'} (Status: ${booking.status})`,
+        label: `${booking.bookingID} - ${booking.propertyName || 'Property'} (Status: ${getStatusLabel(booking.status)})`,
         data: booking
       }))
+      
+      if (userBookings.length === 0) {
+        error.value = 'You have no accommodation bookings to create a ticket for'
+      }
     } else {
       // TODO: Implement fetching bookings for other service sources
       // This would require separate API calls to flight-app, rental-app, etc.
@@ -77,9 +90,20 @@ watch(selectedServiceSource, async (newValue) => {
   }
 })
 
+const getStatusLabel = (status: number): string => {
+  const labels: Record<number, string> = {
+    0: 'Waiting for Payment',
+    1: 'Payment Confirmed',
+    2: 'Cancelled',
+    3: 'Request Refund',
+    4: 'Done'
+  }
+  return labels[status] || 'Unknown'
+}
+
 const createTicket = async () => {
   if (!isFormValid.value) {
-    alert('Please fill in all required fields')
+    toast.error('Please fill in all required fields')
     return
   }
 
@@ -88,18 +112,20 @@ const createTicket = async () => {
 
   try {
     await supportTicketService.createTicket({
-      userId: currentUserId.value,
-      userName: currentUserName.value,
+      userId: currentUser!.id,
+      userName: currentUser!.name,
       subject: subject.value,
       description: description.value || undefined,
       externalServiceSource: selectedServiceSource.value,
       externalBookingId: selectedBookingId.value
     })
 
+    toast.success('Support ticket created successfully')
     // Navigate to tickets list
     router.push('/tickets')
   } catch (err: any) {
     error.value = err.message || 'Failed to create ticket'
+    toast.error(error.value || 'Failed to create ticket')
     console.error('Error creating ticket:', err)
   } finally {
     submitting.value = false
@@ -128,36 +154,11 @@ const cancel = () => {
             <p class="text-red-600">{{ error }}</p>
           </div>
 
-          <!-- User ID Input (Temporary) -->
-          <div class="mb-6">
-            <label for="userId" class="block text-sm font-medium text-gray-700 mb-2">
-              User ID <span class="text-red-500">*</span>
-            </label>
-            <input
-              id="userId"
-              v-model="currentUserId"
-              type="text"
-              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              placeholder="Enter your user ID (UUID)"
-              required
-            />
-            <p class="text-xs text-gray-500 mt-1">Your user ID (temporary until auth is implemented)</p>
-          </div>
-
-          <!-- User Name Input (Temporary) -->
-          <div class="mb-6">
-            <label for="userName" class="block text-sm font-medium text-gray-700 mb-2">
-              User Name <span class="text-red-500">*</span>
-            </label>
-            <input
-              id="userName"
-              v-model="currentUserName"
-              type="text"
-              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              placeholder="Enter your name"
-              required
-            />
-            <p class="text-xs text-gray-500 mt-1">Your display name</p>
+          <!-- User Info Display -->
+          <div class="mb-6 bg-gray-50 border border-gray-200 rounded-lg p-4">
+            <p class="text-sm font-medium text-gray-700 mb-1">Creating ticket as:</p>
+            <p class="text-gray-900 font-semibold">{{ currentUser?.name }}</p>
+            <p class="text-xs text-gray-500">{{ currentUser?.email }}</p>
           </div>
 
           <!-- Service Source Selection -->

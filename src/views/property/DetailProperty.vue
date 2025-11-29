@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { usePropertyStore } from '@/stores/property/property.store'
 import VButton from '../../components/common/VButton.vue'
@@ -10,12 +10,18 @@ import VDeletePropertyModal from '@/components/property/VDeletePropertyModal.vue
 import { propertyService } from '../../services/property.service'
 import VMaintenanceModal from '@/components/property/VMaintenanceModal.vue'
 import type { CreateRoomMaintenanceRequest, Room } from '../../interfaces/property.interface'
+import { canManageProperty } from '@/lib/rbac'
 
 const route = useRoute()
 const router = useRouter()
 const propertyStore = usePropertyStore()
 const deleteModalRef = ref<InstanceType<typeof VDeletePropertyModal>>()
 const propertyId = String(route.params.id)
+
+// Check if current user can manage this property
+const canManageThisProperty = computed(() => {
+  return canManageProperty(propertyStore.currentProperty?.ownerID)
+})
 
 const isDeleteModalOpen = ref(false)
 const isDeleting = ref(false)
@@ -169,7 +175,7 @@ onMounted(async () => {
               View Reviews
             </VButton>
             <VButton
-              v-if="propertyStore.currentProperty?.activeStatus === 1"
+              v-if="canManageThisProperty && propertyStore.currentProperty?.activeStatus === 1"
               @click="onAddRoom"
               variant="primary"
               class="bg-blue-600 text-white hover:bg-blue-700"
@@ -177,7 +183,7 @@ onMounted(async () => {
               Add Room
             </VButton>
             <VButton
-              v-if="propertyStore.currentProperty?.activeStatus === 1"
+              v-if="canManageThisProperty && propertyStore.currentProperty?.activeStatus === 1"
               @click="onUpdateProperty"
               variant="warning"
               class="bg-yellow-500 text-white hover:bg-yellow-600"
@@ -185,7 +191,7 @@ onMounted(async () => {
               Update Property
             </VButton>
             <VButton
-              v-if="propertyStore.currentProperty?.activeStatus === 1"
+              v-if="canManageThisProperty && propertyStore.currentProperty?.activeStatus === 1"
               @click="showDeleteModal"
               :disabled="isDeleting"
               variant="danger"
@@ -228,6 +234,7 @@ onMounted(async () => {
               :room-types="propertyStore.currentProperty.listRoomType ?? []"
               :check-in-date="checkIn"
               :check-out-date="checkOut"
+              :property-owner-id="propertyStore.currentProperty.ownerID"
               @book="onBook"
               @maintenance="onMaintenance"
             />

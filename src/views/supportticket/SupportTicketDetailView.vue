@@ -3,18 +3,21 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import supportTicketService from '@/services/supportticket.service'
 import type { SupportTicketDetail, AddProgressRequest, AddMessageRequest } from '@/interfaces/supportticket.interface'
+import { 
+  getCurrentUser, 
+  canUpdateTicketStatus, 
+  canManageTicketProgress, 
+  canDeleteProgress as canDeleteProgressRBAC 
+} from '@/lib/rbac'
+import { toast } from 'vue-sonner'
 
 const route = useRoute()
 const router = useRouter()
+const currentUser = getCurrentUser()
 
 const ticket = ref<SupportTicketDetail | null>(null)
 const loading = ref(true)
 const error = ref<string | null>(null)
-
-// User info - temporary input until auth store is implemented
-const currentUserId = ref<string>('')
-const currentUserRole = ref<string>('Customer')
-const currentUserName = ref<string>('')
 
 // Update Status
 const showStatusModal = ref(false)
@@ -27,24 +30,24 @@ const progressText = ref('')
 
 // Messages
 const showMessagesSection = ref(true)
+const activeMessageTab = ref<'all' | 'thread'>('all')
 const newMessage = ref('')
 
 const ticketId = computed(() => route.params.id as string)
 
 const canUpdateStatus = computed(() => {
-  return currentUserRole.value === 'Superadmin' || currentUserRole.value !== 'Customer'
+  if (!ticket.value || !currentUser) return false
+  return canUpdateTicketStatus(ticket.value.externalServiceSource)
 })
 
 const canAddProgress = computed(() => {
-  if (!ticket.value) return false
-  // Admin/Vendor can add progress, disabled if status is Closed
-  return (currentUserRole.value === 'Superadmin' || currentUserRole.value !== 'Customer') && 
-         ticket.value.status !== 2
+  if (!ticket.value || !currentUser) return false
+  return canManageTicketProgress(ticket.value.externalServiceSource, ticket.value.statusLabel)
 })
 
-const canDeleteProgress = (progressUserId: string) => {
-  if (!ticket.value || ticket.value.status === 2) return false
-  return progressUserId === currentUserId.value
+const canDeleteProgressEntry = (progressUserId: string) => {
+  if (!ticket.value || !currentUser) return false
+  return canDeleteProgressRBAC(progressUserId, ticket.value.statusLabel)
 }
 
 const getStatusBadgeClass = (status: number) => {
@@ -58,6 +61,19 @@ const getStatusBadgeClass = (status: number) => {
     default:
       return 'bg-gray-100 text-gray-800'
   }
+}
+
+const getMessageColor = (role: string) => {
+  const roleUpper = role.toUpperCase()
+  
+  // Customer messages - light gray background
+  if (roleUpper.includes('CUSTOMER')) return 'bg-gray-100 text-gray-800 border-l-4 border-gray-400'
+  
+  // Admin messages - blue background
+  if (roleUpper.includes('ADMIN') || roleUpper.includes('SUPERADMIN')) return 'bg-blue-50 text-blue-900 border-l-4 border-blue-500'
+  
+  // Vendor messages - green background (Accommodation Owner, Flight Airline, etc.)
+  return 'bg-green-50 text-green-900 border-l-4 border-green-500'
 }
 
 const getRoleColor = (role: string) => {
@@ -76,6 +92,15 @@ const formatDate = (dateString: string) => {
   })
 }
 
+const formatBookingKey = (key: string) => {
+  // Convert camelCase or snake_case to Title Case
+  return key
+    .replace(/([A-Z])/g, ' $1') // Add space before capital letters
+    .replace(/_/g, ' ') // Replace underscores with spaces
+    .replace(/^./, (str) => str.toUpperCase()) // Capitalize first letter
+    .trim()
+}
+
 const loadTicketDetail = async () => {
   loading.value = true
   error.value = null
@@ -92,7 +117,7 @@ const loadTicketDetail = async () => {
 }
 
 const updateStatus = async () => {
-  if (!ticket.value) return
+  if (!ticket.value || !currentUser) return
 
   try {
     await supportTicketService.updateTicketStatus(ticketId.value, {
@@ -101,23 +126,29 @@ const updateStatus = async () => {
 
     showStatusModal.value = false
     statusNote.value = ''
+    toast.success('Ticket status updated successfully')
     loadTicketDetail()
   } catch (err: any) {
-    alert(err.message || 'Failed to update status')
+    toast.error(err.message || 'Failed to update status')
   }
 }
 
 const addProgress = async () => {
+  if (!currentUser) {
+    toast.error('User not authenticated')
+    return
+  }
+
   if (!progressText.value.trim()) {
-    alert('Progress text is required')
+    toast.error('Progress text is required')
     return
   }
 
   try {
     const request: AddProgressRequest = {
-      userId: currentUserId.value,
-      userName: currentUserName.value,
-      role: currentUserRole.value,
+      userId: currentUser.id,
+      userName: currentUser.name || currentUser.username,
+      role: currentUser.roleName,
       text: progressText.value
     }
 
@@ -125,49 +156,67 @@ const addProgress = async () => {
     
     progressText.value = ''
     showProgressForm.value = false
+    toast.success('Progress added successfully')
     loadTicketDetail()
   } catch (err: any) {
-    alert(err.message || 'Failed to add progress')
+    toast.error(err.message || 'Failed to add progress')
   }
 }
 
 const deleteProgress = async (progressId: string) => {
+  if (!currentUser) {
+    toast.error('User not authenticated')
+    return
+  }
+
   if (!confirm('Are you sure you want to delete this progress?')) {
     return
   }
 
   try {
-    await supportTicketService.deleteProgress(ticketId.value, progressId, currentUserId.value)
+    await supportTicketService.deleteProgress(ticketId.value, progressId, currentUser.id)
+    toast.success('Progress deleted successfully')
     loadTicketDetail()
   } catch (err: any) {
-    alert(err.message || 'Failed to delete progress')
+    toast.error(err.message || 'Failed to delete progress')
   }
 }
 
 const sendMessage = async () => {
+  if (!currentUser) {
+    toast.error('User not authenticated')
+    return
+  }
+
   if (!newMessage.value.trim()) {
-    alert('Message text is required')
+    toast.error('Message text is required')
     return
   }
 
   try {
     const request: AddMessageRequest = {
-      senderId: currentUserId.value,
-      senderName: currentUserName.value,
-      senderRole: currentUserRole.value,
+      senderId: currentUser.id,
+      senderName: currentUser.name || currentUser.username,
+      senderRole: currentUser.roleName,
       messageBody: newMessage.value
     }
 
     await supportTicketService.addMessage(ticketId.value, request)
     
     newMessage.value = ''
+    toast.success('Message sent successfully')
     loadTicketDetail()
   } catch (err: any) {
-    alert(err.message || 'Failed to send message')
+    toast.error(err.message || 'Failed to send message')
   }
 }
 
 onMounted(() => {
+  if (!currentUser) {
+    toast.error('Please log in to view ticket details')
+    router.push('/login')
+    return
+  }
   loadTicketDetail()
 })
 </script>
@@ -187,47 +236,7 @@ onMounted(() => {
           Back to Tickets
         </button>
 
-        <!-- User Info (Temporary) -->
-        <div class="bg-white rounded-lg shadow-md p-4 mb-4">
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label for="detailUserId" class="block text-sm font-medium text-gray-700 mb-2">User ID</label>
-              <input
-                id="detailUserId"
-                v-model="currentUserId"
-                type="text"
-                placeholder="Enter your user ID"
-                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              />
-            </div>
-            <div>
-              <label for="detailUserName" class="block text-sm font-medium text-gray-700 mb-2">User Name</label>
-              <input
-                id="detailUserName"
-                v-model="currentUserName"
-                type="text"
-                placeholder="Enter your name"
-                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              />
-            </div>
-            <div>
-              <label for="detailUserRole" class="block text-sm font-medium text-gray-700 mb-2">User Role</label>
-              <select
-                id="detailUserRole"
-                v-model="currentUserRole"
-                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              >
-                <option value="Customer">Customer</option>
-                <option value="Superadmin">Superadmin</option>
-                <option value="Accommodation Owner">Accommodation Owner</option>
-                <option value="Flight Provider">Flight Provider</option>
-                <option value="Rental Provider">Rental Provider</option>
-                <option value="Insurance Provider">Insurance Provider</option>
-                <option value="Package Provider">Package Provider</option>
-              </select>
-            </div>
-          </div>
-        </div>
+
 
         <!-- Loading State -->
         <div v-if="loading" class="bg-white rounded-lg shadow-md p-8 text-center">
@@ -287,17 +296,17 @@ onMounted(() => {
           <!-- Booking Info Section -->
           <div class="bg-white rounded-lg shadow-md p-6">
             <h2 class="text-xl font-bold text-gray-800 mb-4">Booking Information</h2>
-            <div v-if="ticket.bookingInfo" class="space-y-2 text-sm">
+            <div v-if="ticket.bookingInfo" class="grid grid-cols-1 md:grid-cols-2 gap-3">
               <!-- Display booking info dynamically based on service source -->
-              <div v-for="(value, key) in ticket.bookingInfo" :key="key" class="flex">
-                <span class="text-gray-500 w-1/3">{{ key }}:</span>
-                <span class="font-medium">{{ value }}</span>
+              <div v-for="(value, key) in ticket.bookingInfo" :key="key" class="flex flex-col p-3 bg-gray-50 rounded-lg">
+                <span class="text-xs text-gray-500 uppercase font-medium mb-1">{{ formatBookingKey(key) }}</span>
+                <span class="text-sm font-semibold text-gray-800">{{ value }}</span>
               </div>
             </div>
-            <div v-else-if="ticket.bookingInfoMessage" class="text-sm text-gray-600">
+            <div v-else-if="ticket.bookingInfoMessage" class="text-sm text-gray-600 p-4 bg-yellow-50 rounded-lg">
               {{ ticket.bookingInfoMessage }}
             </div>
-            <div v-else class="text-sm text-gray-500">
+            <div v-else class="text-sm text-gray-500 text-center py-4">
               No booking information available
             </div>
           </div>
@@ -358,7 +367,7 @@ onMounted(() => {
                     </div>
                   </div>
                   <button
-                    v-if="canDeleteProgress(progress.userId)"
+                    v-if="canDeleteProgressEntry(progress.userId)"
                     @click="deleteProgress(progress.progressId)"
                     class="text-red-600 hover:text-red-800 text-xs"
                   >
@@ -388,40 +397,113 @@ onMounted(() => {
             </div>
 
             <div v-show="showMessagesSection">
-              <!-- Messages List -->
-              <div class="space-y-3 mb-4 max-h-96 overflow-y-auto">
-                <div
-                  v-for="message in ticket.messages"
-                  :key="message.messageId"
-                  :class="getRoleColor(message.senderRole)"
-                  class="p-3 rounded-lg"
-                >
-                  <div class="flex items-center gap-2 mb-1">
-                    <span class="text-xs font-semibold">{{ message.senderName }}</span>
-                    <span class="text-xs opacity-75">({{ message.senderRole }})</span>
-                    <span class="text-xs opacity-60 ml-auto">{{ formatDate(message.createdAt) }}</span>
+              <!-- Message Tabs -->
+              <div class="border-b border-gray-200 mb-4">
+                <nav class="flex gap-4">
+                  <button
+                    @click="activeMessageTab = 'all'"
+                    :class="activeMessageTab === 'all' 
+                      ? 'border-b-2 border-blue-500 text-blue-600 font-semibold' 
+                      : 'text-gray-500 hover:text-gray-700'"
+                    class="py-2 px-4 transition-colors"
+                  >
+                    All Messages
+                  </button>
+                  <button
+                    @click="activeMessageTab = 'thread'"
+                    :class="activeMessageTab === 'thread' 
+                      ? 'border-b-2 border-blue-500 text-blue-600 font-semibold' 
+                      : 'text-gray-500 hover:text-gray-700'"
+                    class="py-2 px-4 transition-colors"
+                  >
+                    Thread View
+                  </button>
+                </nav>
+              </div>
+
+              <!-- Tab Content: All Messages -->
+              <div v-show="activeMessageTab === 'all'">
+                <!-- Messages List -->
+                <div class="space-y-3 mb-4 max-h-96 overflow-y-auto">
+                  <div
+                    v-for="message in ticket.messages"
+                    :key="message.messageId"
+                    :class="getMessageColor(message.senderRole)"
+                    class="p-3 rounded-lg"
+                  >
+                    <div class="flex items-center gap-2 mb-1">
+                      <span class="text-xs font-semibold">{{ message.senderName }}</span>
+                      <span class="text-xs opacity-75">({{ message.senderRole }})</span>
+                      <span class="text-xs opacity-60 ml-auto">{{ formatDate(message.createdAt) }}</span>
+                    </div>
+                    <p class="text-sm">{{ message.messageBody }}</p>
                   </div>
-                  <p class="text-sm">{{ message.messageBody }}</p>
+                  <div v-if="!ticket.messages || ticket.messages.length === 0" class="text-sm text-gray-500">
+                    No messages yet
+                  </div>
                 </div>
-                <div v-if="!ticket.messages || ticket.messages.length === 0" class="text-sm text-gray-500">
-                  No messages yet
+
+                <!-- Send Message Form -->
+                <div class="border-t pt-4">
+                  <textarea
+                    v-model="newMessage"
+                    placeholder="Type your message..."
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    rows="3"
+                  />
+                  <button
+                    @click="sendMessage"
+                    class="mt-2 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+                  >
+                    Send Message
+                  </button>
                 </div>
               </div>
 
-              <!-- Send Message Form -->
-              <div class="border-t pt-4">
-                <textarea
-                  v-model="newMessage"
-                  placeholder="Type your message..."
-                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  rows="3"
-                />
-                <button
-                  @click="sendMessage"
-                  class="mt-2 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors"
-                >
-                  Send Message
-                </button>
+              <!-- Tab Content: Thread View -->
+              <div v-show="activeMessageTab === 'thread'">
+                <div class="space-y-4 mb-4 max-h-96 overflow-y-auto">
+                  <!-- Group messages by sender -->
+                  <div
+                    v-for="message in ticket.messages"
+                    :key="message.messageId"
+                    :class="getMessageColor(message.senderRole)"
+                    class="p-4 rounded-lg"
+                  >
+                    <div class="flex items-start gap-3">
+                      <div class="flex-shrink-0 w-10 h-10 rounded-full bg-white flex items-center justify-center font-bold text-sm">
+                        {{ message.senderName.charAt(0).toUpperCase() }}
+                      </div>
+                      <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-1">
+                          <span class="text-sm font-semibold">{{ message.senderName }}</span>
+                          <span class="text-xs opacity-75">({{ message.senderRole }})</span>
+                          <span class="text-xs opacity-60 ml-auto">{{ formatDate(message.createdAt) }}</span>
+                        </div>
+                        <p class="text-sm">{{ message.messageBody }}</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div v-if="!ticket.messages || ticket.messages.length === 0" class="text-sm text-gray-500 text-center py-8">
+                    No messages in this thread yet
+                  </div>
+                </div>
+
+                <!-- Send Message Form -->
+                <div class="border-t pt-4">
+                  <textarea
+                    v-model="newMessage"
+                    placeholder="Type your message..."
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    rows="3"
+                  />
+                  <button
+                    @click="sendMessage"
+                    class="mt-2 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+                  >
+                    Send Message
+                  </button>
+                </div>
               </div>
             </div>
           </div>
