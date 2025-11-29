@@ -54,8 +54,43 @@ public class WebSecurityConfig {
                 // Room Maintenance endpoints - only Superadmin and Accommodation Owner
                 .requestMatchers("POST", "/api/property/maintenance/add").hasAnyAuthority("Superadmin", "Accomodation Owner")
                 
-                // Support tickets - authenticated users
-                .requestMatchers("/api/support-tickets/**").authenticated()
+                // Booking endpoints
+                .requestMatchers("GET", "/api/bookings", "/api/bookings/*").hasAnyAuthority("Superadmin", "Accomodation Owner", "Customer")
+                .requestMatchers("GET", "/api/bookings/create/*").hasAuthority("Customer")
+                .requestMatchers("POST", "/api/bookings/create").hasAuthority("Customer")
+                .requestMatchers("PUT", "/api/bookings/update").hasAuthority("Customer")
+                .requestMatchers("PUT", "/api/bookings/status/pay").permitAll() // For API KEY/Bill service
+                .requestMatchers("POST", "/api/bookings/status/cancel").hasAuthority("Customer")
+                .requestMatchers("POST", "/api/bookings/status/refund").hasAnyAuthority("Superadmin", "Accomodation Owner")
+                .requestMatchers("GET", "/api/bookings/chart").hasAnyAuthority("Superadmin", "Accomodation Owner")
+                
+                // Support Ticket endpoints - RBAC based on requirements
+                // Get All Tickets - Superadmin, Customer, and all Vendors (filtering done in service layer)
+                .requestMatchers("GET", "/api/support-tickets").hasAnyAuthority("Superadmin", "Customer", "Accomodation Owner", "Flight Airline", "Rental Vendor", "Insurance Provider", "Tour Package Vendor")
+                
+                // Get Detail Ticket - Superadmin, Customer, and all Vendors (authorization done in service layer)
+                .requestMatchers("GET", "/api/support-tickets/*").hasAnyAuthority("Superadmin", "Customer", "Accomodation Owner", "Flight Airline", "Rental Vendor", "Insurance Provider", "Tour Package Vendor")
+                
+                // Create Ticket - Only Customer
+                .requestMatchers("POST", "/api/support-tickets").hasAuthority("Customer")
+                
+                // Update Ticket Status - Superadmin and all Vendors
+                .requestMatchers("PATCH", "/api/support-tickets/*/status").hasAnyAuthority("Superadmin", "Accomodation Owner", "Flight Airline", "Rental Vendor", "Insurance Provider", "Tour Package Vendor")
+                
+                // Delete Ticket - Customer and Superadmin (with status validation in service)
+                .requestMatchers("DELETE", "/api/support-tickets/*").hasAnyAuthority("Superadmin", "Customer")
+                
+                // Add Progress - Superadmin and all Vendors
+                .requestMatchers("POST", "/api/support-tickets/*/progress").hasAnyAuthority("Superadmin", "Accomodation Owner", "Flight Airline", "Rental Vendor", "Insurance Provider", "Tour Package Vendor")
+                
+                // Delete Progress - Creator only (validation in service layer)
+                .requestMatchers("DELETE", "/api/support-tickets/*/progress/*").hasAnyAuthority("Superadmin", "Accomodation Owner", "Flight Airline", "Rental Vendor", "Insurance Provider", "Tour Package Vendor")
+                
+                // Add Message - All authenticated users
+                .requestMatchers("POST", "/api/support-tickets/*/messages").authenticated()
+                
+                // Get Messages - All authenticated users
+                .requestMatchers("GET", "/api/support-tickets/*/messages").authenticated()
                 
                 // Accommodation reviews - authenticated users
                 .requestMatchers("/api/accommodation-reviews/**").authenticated()

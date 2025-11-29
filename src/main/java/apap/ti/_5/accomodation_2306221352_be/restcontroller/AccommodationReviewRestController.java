@@ -29,15 +29,12 @@ public class AccommodationReviewRestController {
 
     @GetMapping(BY_PROPERTY_URL)
     public ResponseEntity<BaseResponseDTO<List<AccommodationReviewResponseDTO>>> getReviewsByPropertyId(
-            @PathVariable String propertyId,
-            @RequestParam(required = false) UUID ownerId,
-            @RequestParam(required = false) String userRole) {
+            @PathVariable UUID propertyId) {
 
         var baseResponseDTO = new BaseResponseDTO<List<AccommodationReviewResponseDTO>>();
 
         try {
-            List<AccommodationReviewResponseDTO> reviews = reviewService.getReviewsByPropertyId(
-                    propertyId, ownerId, userRole);
+            List<AccommodationReviewResponseDTO> reviews = reviewService.getReviewsByPropertyId(propertyId);
 
             baseResponseDTO.setStatus(HttpStatus.OK.value());
             baseResponseDTO.setMessage("Success get reviews by property ID");
@@ -81,14 +78,12 @@ public class AccommodationReviewRestController {
 
     @GetMapping(DETAIL_URL)
     public ResponseEntity<BaseResponseDTO<AccommodationReviewResponseDTO>> getReviewDetail(
-            @PathVariable UUID reviewId,
-            @RequestParam(required = false) UUID userId,
-            @RequestParam(required = false) String userRole) {
+            @PathVariable UUID reviewId) {
 
         var baseResponseDTO = new BaseResponseDTO<AccommodationReviewResponseDTO>();
 
         try {
-            AccommodationReviewResponseDTO review = reviewService.getReviewDetail(reviewId, userId, userRole);
+            AccommodationReviewResponseDTO review = reviewService.getReviewDetail(reviewId);
 
             baseResponseDTO.setStatus(HttpStatus.OK.value());
             baseResponseDTO.setMessage("Success get review detail");
@@ -111,7 +106,6 @@ public class AccommodationReviewRestController {
     @PostMapping(BASE_URL)
     public ResponseEntity<BaseResponseDTO<AccommodationReviewResponseDTO>> createReview(
             @Valid @RequestBody CreateAccommodationReviewRequestDTO request,
-            @RequestParam UUID customerId,
             BindingResult bindingResult) {
 
         var baseResponseDTO = new BaseResponseDTO<AccommodationReviewResponseDTO>();
@@ -129,7 +123,7 @@ public class AccommodationReviewRestController {
         }
 
         try {
-            AccommodationReviewResponseDTO review = reviewService.createReview(request, customerId);
+            AccommodationReviewResponseDTO review = reviewService.createReview(request);
 
             baseResponseDTO.setStatus(HttpStatus.CREATED.value());
             baseResponseDTO.setMessage("Review created successfully");

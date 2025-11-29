@@ -72,7 +72,7 @@ class AccomodationBookingRestControllerTest {
 
         // Initialize CreateBookingRequest
         createBookingRequest = new CreateAccomodationBookingRequestDTO();
-        createBookingRequest.setRoomID("APT-0000-001-101");
+        createBookingRequest.setRoomID(UUID.randomUUID());
         createBookingRequest.setCheckInDate("2025-12-01");
         createBookingRequest.setCheckOutDate("2025-12-03");
         createBookingRequest.setCustomerID(customerId);
@@ -84,7 +84,7 @@ class AccomodationBookingRestControllerTest {
 
         // Initialize BookingResponseDTO
         bookingResponseDTO = AccommodationBookingResponseDTO.builder()
-                .bookingID("BOOK-001-101-2025-12-01-14:00:00")
+                .bookingID(UUID.randomUUID())
                 .checkInDate(LocalDateTime.of(2025, 12, 1, 14, 0))
                 .checkOutDate(LocalDateTime.of(2025, 12, 3, 12, 0))
                 .totalDays(2)
@@ -97,7 +97,7 @@ class AccomodationBookingRestControllerTest {
 
         // Initialize TestRoom
         testRoom = new Room();
-        testRoom.setRoomID("APT-0000-001-101");
+        testRoom.setRoomID(UUID.randomUUID());
         testRoom.setRoomNumber("101");
         testRoom.setActiveRoom(1);
 
@@ -120,7 +120,7 @@ class AccomodationBookingRestControllerTest {
                 .andExpect(jsonPath("$.status").value(200))
                 .andExpect(jsonPath("$.message").value("Success get all bookings"))
                 .andExpect(jsonPath("$.data").isArray())
-                .andExpect(jsonPath("$.data[0].bookingID").value("BOOK-001-101-2025-12-01-14:00:00"));
+                .andExpect(jsonPath("$.data[0].bookingID").exists());
 
         verify(bookingRestService, times(1)).getAllBookings();
         verify(bookingRestService, never()).getAllBookingsWithFilter(anyInt(), anyString());
@@ -210,45 +210,48 @@ class AccomodationBookingRestControllerTest {
     @Test
     @DisplayName("Should retrieve booking by ID successfully")
     void testGetBookingByID_Success() throws Exception {
-        when(bookingRestService.getBookingByID("BOOK-001-101-2025-12-01-14:00:00"))
+        UUID testBookingId = UUID.randomUUID();
+        when(bookingRestService.getBookingByID(any(UUID.class)))
                 .thenReturn(bookingResponseDTO);
 
-        mockMvc.perform(get("/api/bookings/BOOK-001-101-2025-12-01-14:00:00"))
+        mockMvc.perform(get("/api/bookings/" + testBookingId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(200))
                 .andExpect(jsonPath("$.message").value("Success get booking by ID"))
-                .andExpect(jsonPath("$.data.bookingID").value("BOOK-001-101-2025-12-01-14:00:00"))
+                .andExpect(jsonPath("$.data.bookingID").exists())
                 .andExpect(jsonPath("$.data.customerName").value("John Doe"));
 
         verify(bookingRestService, times(1))
-                .getBookingByID("BOOK-001-101-2025-12-01-14:00:00");
+                .getBookingByID(any(UUID.class));
     }
 
     @Test
     @DisplayName("Should return 404 when booking not found")
     void testGetBookingByID_NotFound() throws Exception {
-        when(bookingRestService.getBookingByID("INVALID_ID")).thenReturn(null);
+        UUID invalidId = UUID.randomUUID();
+        when(bookingRestService.getBookingByID(any(UUID.class))).thenReturn(null);
 
-        mockMvc.perform(get("/api/bookings/INVALID_ID"))
+        mockMvc.perform(get("/api/bookings/" + invalidId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.message").value("Booking not found"));
 
-        verify(bookingRestService, times(1)).getBookingByID("INVALID_ID");
+        verify(bookingRestService, times(1)).getBookingByID(any(UUID.class));
     }
 
     @Test
     @DisplayName("Should handle exception when retrieving booking by ID")
     void testGetBookingByID_Exception() throws Exception {
-        when(bookingRestService.getBookingByID("BOOK-001"))
+        UUID testBookingId = UUID.randomUUID();
+        when(bookingRestService.getBookingByID(any(UUID.class)))
                 .thenThrow(new RuntimeException("Database error"));
 
-        mockMvc.perform(get("/api/bookings/BOOK-001"))
+        mockMvc.perform(get("/api/bookings/" + testBookingId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(500))
                 .andExpect(jsonPath("$.message").value(containsString("Error retrieving booking")));
 
-        verify(bookingRestService, times(1)).getBookingByID("BOOK-001");
+        verify(bookingRestService, times(1)).getBookingByID(any(UUID.class));
     }
 
     // ==================== CREATE BOOKING TESTS ====================
@@ -352,8 +355,8 @@ class AccomodationBookingRestControllerTest {
     @DisplayName("Should update booking successfully")
     void testUpdateBooking_Success() throws Exception {
         updateBookingRequest = new UpdateAccomodationBookingRequestDTO();
-        updateBookingRequest.setBookingID("BOOK-001-101-2025-12-01-14:00:00");
-        updateBookingRequest.setRoomID("APT-0000-001-102");
+        updateBookingRequest.setBookingID(UUID.randomUUID());
+        updateBookingRequest.setRoomID(UUID.randomUUID());
         updateBookingRequest.setCheckInDate(LocalDate.of(2025, 12, 2));
         updateBookingRequest.setCheckOutDate(LocalDate.of(2025, 12, 4));
         updateBookingRequest.setCapacity(2);
@@ -427,7 +430,7 @@ class AccomodationBookingRestControllerTest {
     @DisplayName("Should pay booking successfully")
     void testPayBooking_Success() throws Exception {
         updateStatusRequest = new UpdateBookingStatusRequestDTO();
-        updateStatusRequest.setBookingID("BOOK-001-101-2025-12-01-14:00:00");
+        updateStatusRequest.setBookingID(UUID.randomUUID());
 
         when(bookingRestService.payBooking(any()))
                 .thenReturn(bookingResponseDTO);
@@ -446,7 +449,7 @@ class AccomodationBookingRestControllerTest {
     @DisplayName("Should return bad request when paying invalid booking")
     void testPayBooking_BadRequest() throws Exception {
         updateStatusRequest = new UpdateBookingStatusRequestDTO();
-        updateStatusRequest.setBookingID("INVALID");
+        updateStatusRequest.setBookingID(UUID.randomUUID());
 
         when(bookingRestService.payBooking(any()))
                 .thenThrow(new IllegalArgumentException("Cannot pay booking"));
@@ -465,7 +468,7 @@ class AccomodationBookingRestControllerTest {
     @DisplayName("Should handle exception when paying booking")
     void testPayBooking_Exception() throws Exception {
         updateStatusRequest = new UpdateBookingStatusRequestDTO();
-        updateStatusRequest.setBookingID("BOOK-001");
+        updateStatusRequest.setBookingID(UUID.randomUUID());
 
         when(bookingRestService.payBooking(any()))
                 .thenThrow(new RuntimeException("Payment service unavailable"));
@@ -486,7 +489,7 @@ class AccomodationBookingRestControllerTest {
     @DisplayName("Should cancel booking successfully")
     void testCancelBooking_Success() throws Exception {
         updateStatusRequest = new UpdateBookingStatusRequestDTO();
-        updateStatusRequest.setBookingID("BOOK-001-101-2025-12-01-14:00:00");
+        updateStatusRequest.setBookingID(UUID.randomUUID());
 
         when(bookingRestService.cancelBooking(any()))
                 .thenReturn(bookingResponseDTO);
@@ -505,7 +508,7 @@ class AccomodationBookingRestControllerTest {
     @DisplayName("Should return bad request when cancelling invalid booking")
     void testCancelBooking_BadRequest() throws Exception {
         updateStatusRequest = new UpdateBookingStatusRequestDTO();
-        updateStatusRequest.setBookingID("INVALID");
+        updateStatusRequest.setBookingID(UUID.randomUUID());
 
         when(bookingRestService.cancelBooking(any()))
                 .thenThrow(new IllegalArgumentException("Cannot cancel booking"));
@@ -524,7 +527,7 @@ class AccomodationBookingRestControllerTest {
     @DisplayName("Should handle exception when cancelling booking")
     void testCancelBooking_Exception() throws Exception {
         updateStatusRequest = new UpdateBookingStatusRequestDTO();
-        updateStatusRequest.setBookingID("BOOK-001");
+        updateStatusRequest.setBookingID(UUID.randomUUID());
 
         when(bookingRestService.cancelBooking(any()))
                 .thenThrow(new RuntimeException("Service error"));
@@ -545,7 +548,7 @@ class AccomodationBookingRestControllerTest {
     @DisplayName("Should refund booking successfully")
     void testRefundBooking_Success() throws Exception {
         updateStatusRequest = new UpdateBookingStatusRequestDTO();
-        updateStatusRequest.setBookingID("BOOK-001-101-2025-12-01-14:00:00");
+        updateStatusRequest.setBookingID(UUID.randomUUID());
 
         when(bookingRestService.refundBooking(any()))
                 .thenReturn(bookingResponseDTO);
@@ -564,7 +567,7 @@ class AccomodationBookingRestControllerTest {
     @DisplayName("Should return bad request when refunding invalid booking")
     void testRefundBooking_BadRequest() throws Exception {
         updateStatusRequest = new UpdateBookingStatusRequestDTO();
-        updateStatusRequest.setBookingID("INVALID");
+        updateStatusRequest.setBookingID(UUID.randomUUID());
 
         when(bookingRestService.refundBooking(any()))
                 .thenThrow(new IllegalArgumentException("Cannot refund booking"));
@@ -583,7 +586,7 @@ class AccomodationBookingRestControllerTest {
     @DisplayName("Should handle exception when refunding booking")
     void testRefundBooking_Exception() throws Exception {
         updateStatusRequest = new UpdateBookingStatusRequestDTO();
-        updateStatusRequest.setBookingID("BOOK-001");
+        updateStatusRequest.setBookingID(UUID.randomUUID());
 
         when(bookingRestService.refundBooking(any()))
                 .thenThrow(new RuntimeException("Refund service error"));

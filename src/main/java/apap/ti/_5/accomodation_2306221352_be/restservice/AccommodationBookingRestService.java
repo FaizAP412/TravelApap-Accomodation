@@ -1,6 +1,7 @@
 package apap.ti._5.accomodation_2306221352_be.restservice;
 
 import java.util.List;
+import java.util.UUID;
 
 import apap.ti._5.accomodation_2306221352_be.restdto.request.accomodationbooking.CreateAccomodationBookingRequestDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.request.accomodationbooking.UpdateAccomodationBookingRequestDTO;
@@ -12,7 +13,7 @@ public interface AccommodationBookingRestService {
     long countAllBookings();
     List<AccommodationBookingResponseDTO> getAllBookings();
     List<AccommodationBookingResponseDTO> getAllBookingsWithFilter(Integer status, String searchTerm);
-    AccommodationBookingResponseDTO getBookingByID(String id);
+    AccommodationBookingResponseDTO getBookingByID(UUID id);
     AccommodationBookingResponseDTO createNewBooking(CreateAccomodationBookingRequestDTO booking);
     AccommodationBookingResponseDTO updateBooking(UpdateAccomodationBookingRequestDTO booking);
     AccommodationBookingResponseDTO payBooking(UpdateBookingStatusRequestDTO request);

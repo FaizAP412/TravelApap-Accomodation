@@ -2,11 +2,15 @@ package apap.ti._5.accomodation_2306221352_be.restservice;
 
 import apap.ti._5.accomodation_2306221352_be.model.AccommodationBooking;
 import apap.ti._5.accomodation_2306221352_be.model.AccommodationReview;
+import apap.ti._5.accomodation_2306221352_be.model.Property;
 import apap.ti._5.accomodation_2306221352_be.repository.AccommodationBookingRepository;
 import apap.ti._5.accomodation_2306221352_be.repository.AccommodationReviewRepository;
+import apap.ti._5.accomodation_2306221352_be.repository.PropertyRepository;
 import apap.ti._5.accomodation_2306221352_be.restdto.request.review.CreateAccommodationReviewRequestDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.review.AccommodationReviewResponseDTO;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,11 +25,34 @@ public class AccommodationReviewRestServiceImpl implements AccommodationReviewRe
 
     private final AccommodationReviewRepository reviewRepository;
     private final AccommodationBookingRepository bookingRepository;
+    private final PropertyRepository propertyRepository;
+
+    // Helper methods to extract user info from SecurityContext
+    private String getCurrentUserRole() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getAuthorities() != null) {
+            return authentication.getAuthorities().stream()
+                    .findFirst()
+                    .map(authority -> authority.getAuthority())
+                    .orElse(null);
+        }
+        return null;
+    }
+
+    private UUID getCurrentUserId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof org.springframework.security.core.userdetails.User) {
+            org.springframework.security.core.userdetails.User user = 
+                (org.springframework.security.core.userdetails.User) authentication.getPrincipal();
+            return UUID.fromString(user.getUsername());
+        }
+        return null;
+    }
 
     @Override
-    public List<AccommodationReviewResponseDTO> getReviewsByPropertyId(String propertyId, UUID ownerId, String userRole) {
-        // TODO: Uncomment when role-based authorization is ready
-        /*
+    public List<AccommodationReviewResponseDTO> getReviewsByPropertyId(UUID propertyId) {
+        String userRole = getCurrentUserRole();
+        UUID ownerId = getCurrentUserId();
         // If Accommodation Owner, validate that the property belongs to them
         if ("Accommodation Owner".equalsIgnoreCase(userRole)) {
             Property property = propertyRepository.findById(propertyId)
@@ -35,7 +62,6 @@ public class AccommodationReviewRestServiceImpl implements AccommodationReviewRe
                 throw new IllegalArgumentException("You are not authorized to view reviews for this property");
             }
         }
-        */
 
         List<AccommodationReview> reviews = reviewRepository.findByPropertyIdOrderByCreatedAtDesc(propertyId);
         return reviews.stream()
@@ -45,6 +71,12 @@ public class AccommodationReviewRestServiceImpl implements AccommodationReviewRe
 
     @Override
     public List<AccommodationReviewResponseDTO> getReviewsByCustomerId(UUID customerId) {
+        // Validate customer can only view their own reviews
+        UUID currentUserId = getCurrentUserId();
+        if (!customerId.equals(currentUserId)) {
+            throw new IllegalArgumentException("You can only view your own reviews");
+        }
+
         List<AccommodationReview> reviews = reviewRepository.findByCustomerIdOrderByCreatedAtDesc(customerId);
         return reviews.stream()
                 .map(this::convertToDTO)
@@ -52,12 +84,13 @@ public class AccommodationReviewRestServiceImpl implements AccommodationReviewRe
     }
 
     @Override
-    public AccommodationReviewResponseDTO getReviewDetail(UUID reviewId, UUID userId, String userRole) {
+    public AccommodationReviewResponseDTO getReviewDetail(UUID reviewId) {
+        String userRole = getCurrentUserRole();
+        UUID userId = getCurrentUserId();
+
         AccommodationReview review = reviewRepository.findById(reviewId)
                 .orElseThrow(() -> new IllegalArgumentException("Review not found with ID: " + reviewId));
 
-        // TODO: Uncomment when role-based authorization is ready
-        /*
         // If Accommodation Owner, validate that the property belongs to them
         if ("Accommodation Owner".equalsIgnoreCase(userRole)) {
             Property property = propertyRepository.findById(review.getPropertyId())
@@ -67,25 +100,23 @@ public class AccommodationReviewRestServiceImpl implements AccommodationReviewRe
                 throw new IllegalArgumentException("You are not authorized to view this review");
             }
         }
-        */
 
         return convertToDTO(review);
     }
 
     @Override
     @Transactional
-    public AccommodationReviewResponseDTO createReview(CreateAccommodationReviewRequestDTO request, UUID customerId) {
+    public AccommodationReviewResponseDTO createReview(CreateAccommodationReviewRequestDTO request) {
+        UUID customerId = getCurrentUserId();
+
         // Validate booking exists
         AccommodationBooking booking = bookingRepository.findById(request.getAccommodationBookingId())
                 .orElseThrow(() -> new IllegalArgumentException("Accommodation booking not found with ID: " + request.getAccommodationBookingId()));
 
-        // TODO: Uncomment when role-based authorization is ready
-        /*
         // Validate booking belongs to customer
         if (!booking.getCustomerID().equals(customerId)) {
             throw new IllegalArgumentException("You can only review your own bookings");
         }
-        */
 
         // Validate booking status is Payment Confirmed (status = 1)
         if (booking.getStatus() != 1) {
@@ -110,7 +141,7 @@ public class AccommodationReviewRestServiceImpl implements AccommodationReviewRe
                                request.getValueRating()) / 4.0;
 
         // Get property ID from booking
-        String propertyId = booking.getRoom().getRoomType().getProperty().getPropertyID();
+        UUID propertyId = booking.getRoom().getRoomType().getProperty().getPropertyID();
 
         // Create review
         AccommodationReview review = AccommodationReview.builder()

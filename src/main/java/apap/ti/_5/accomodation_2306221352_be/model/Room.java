@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.SQLDelete;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Data
 @Builder(toBuilder = true)
@@ -21,7 +22,7 @@ public class Room {
 
     @Id
     @Column(name = "room_id")
-    private String roomID;
+    private UUID roomID;
 
     @Column(name = "room_number", nullable = false)
     private String roomNumber;
@@ -54,6 +55,9 @@ public class Room {
 
     @PrePersist
     protected void onCreate() {
+        if (this.roomID == null) {
+            this.roomID = UUID.randomUUID();
+        }
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
         this.availabilityStatus = 1; // Set default availability status to available

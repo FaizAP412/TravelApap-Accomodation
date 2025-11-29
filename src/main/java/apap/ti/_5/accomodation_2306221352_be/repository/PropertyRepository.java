@@ -12,7 +12,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface PropertyRepository extends JpaRepository<Property, String> {
+public interface PropertyRepository extends JpaRepository<Property, UUID> {
 
     @Query("SELECT p FROM Property p WHERE " +
            "(:name IS NULL OR LOWER(p.propertyName) LIKE :name) AND " +

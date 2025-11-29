@@ -17,13 +17,13 @@ public interface PropertyRestService {
     long countAllProperties();
     List<PropertyResponseDTO> getAllProperties();
     List<PropertyResponseDTO> getAllPropertiesWithFilter(String name, Integer type, Integer status, String sortOrder);
-    PropertyResponseDTO getPropertyByID(String id);
-    PropertyResponseDTO getPropertyDetailByID(String id, LocalDate checkInDate, LocalDate checkOutDate);
+    PropertyResponseDTO getPropertyByID(UUID id);
+    PropertyResponseDTO getPropertyDetailByID(UUID id, LocalDate checkInDate, LocalDate checkOutDate);
     PropertyResponseDTO createProperty(CreatePropertyRequestDTO property);
     PropertyResponseDTO updateProperty(UpdatePropertyRequestDTO property);
-    boolean deletePropertyByID(String id);
-    RoomTypeResponseDTO getRoomType(String id);
-    List<RoomTypeResponseDTO> createNewRoomType(String propertyID, List<CreateRoomTypeRequestDTO> roomTypeRequest);
+    boolean deletePropertyByID(UUID id);
+    RoomTypeResponseDTO getRoomType(UUID id);
+    List<RoomTypeResponseDTO> createNewRoomType(UUID propertyID, List<CreateRoomTypeRequestDTO> roomTypeRequest);
     RoomResponseDTO createRoomMaintenance(CreateRoomMaintenanceRequestDTO maintenanceRequest);
     
     // Test External API

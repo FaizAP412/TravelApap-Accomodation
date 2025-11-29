@@ -15,10 +15,10 @@ import java.util.UUID;
 public class AccommodationReviewResponseDTO {
     
     private UUID reviewId;
-    private String accommodationBookingId;
+    private UUID accommodationBookingId;
     private UUID customerId;
     private String customerName;
-    private String propertyId;
+    private UUID propertyId;
     private String propertyName;
     private double overallRating;
     private int cleanlinessRating;

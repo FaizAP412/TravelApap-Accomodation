@@ -80,14 +80,14 @@ class AccommodationBookingRestServiceTest {
 
         // Setup Property
         property = Property.builder()
-                .propertyID("APT-1234-001")
+                .propertyID(UUID.randomUUID())
                 .propertyName("Test Apartment")
                 .income(0)
                 .build();
 
         // Setup RoomType
         roomType = RoomType.builder()
-                .roomTypeID("RT-001")
+                .roomTypeID(UUID.randomUUID())
                 .name("Deluxe")
                 .price(500000) // 500k per day
                 .capacity(2)
@@ -96,7 +96,7 @@ class AccommodationBookingRestServiceTest {
         
         // Setup RoomType 2 (More expensive)
         roomType2 = RoomType.builder()
-                .roomTypeID("RT-002")
+                .roomTypeID(UUID.randomUUID())
                 .name("Suite")
                 .price(1000000) // 1M per day
                 .capacity(4)
@@ -105,7 +105,7 @@ class AccommodationBookingRestServiceTest {
 
         // Setup Room
         room = Room.builder()
-                .roomID("APT-1234-001-101")
+                .roomID(UUID.randomUUID())
                 .roomNumber("101")
                 .roomType(roomType)
                 .maintenanceStart(null)
@@ -114,7 +114,7 @@ class AccommodationBookingRestServiceTest {
 
         // Setup Room 2
         room2 = Room.builder()
-                .roomID("APT-1234-001-201")
+                .roomID(UUID.randomUUID())
                 .roomNumber("201")
                 .roomType(roomType2)
                 .maintenanceStart(null)
@@ -123,7 +123,7 @@ class AccommodationBookingRestServiceTest {
 
         // Setup AccommodationBooking (1 day booking)
         booking = AccommodationBooking.builder()
-                .bookingID("BOOK-001-101-" + today.toString() + "-14:00:00")
+                .bookingID(UUID.randomUUID())
                 .checkInDate(today.atTime(14, 0))
                 .checkOutDate(tomorrow.atTime(12, 0))
                 .totalDays(1)
@@ -142,7 +142,7 @@ class AccommodationBookingRestServiceTest {
 
         // Setup CreateAccomodationBookingRequestDTO (1 day booking)
         createBookingRequest = CreateAccomodationBookingRequestDTO.builder()
-                .roomID("APT-1234-001-101")
+                .roomID(room.getRoomID())
                 .checkInDate(today.toString())
                 .checkOutDate(tomorrow.toString())
                 .customerID(customerId)
@@ -156,7 +156,7 @@ class AccommodationBookingRestServiceTest {
         // Setup UpdateAccomodationBookingRequestDTO (changing to 2 days)
         updateBookingRequest = UpdateAccomodationBookingRequestDTO.builder()
                 .bookingID(booking.getBookingID())
-                .roomID("APT-1234-001-101")
+                .roomID(room.getRoomID())
                 .checkInDate(today)
                 .checkOutDate(today.plusDays(2)) // 2 days
                 .customerID(customerId)
@@ -305,14 +305,15 @@ class AccommodationBookingRestServiceTest {
     @DisplayName("Should return null when booking not found")
     void testGetBookingByID_NotFound() {
         // Arrange
-        when(bookingRepository.findById("INVALID")).thenReturn(Optional.empty());
+        UUID invalidId = UUID.randomUUID();
+        when(bookingRepository.findById(invalidId)).thenReturn(Optional.empty());
 
         // Act
-        AccommodationBookingResponseDTO result = bookingService.getBookingByID("INVALID");
+        AccommodationBookingResponseDTO result = bookingService.getBookingByID(invalidId);
 
         // Assert
         assertNull(result);
-        verify(bookingRepository, times(1)).findById("INVALID");
+        verify(bookingRepository, times(1)).findById(invalidId);
     }
 
     // --- Test Create New Booking ---
@@ -321,8 +322,8 @@ class AccommodationBookingRestServiceTest {
     @DisplayName("Should create booking successfully")
     void testCreateBooking_Success() {
         // Arrange
-        when(roomRepository.findById("APT-1234-001-101")).thenReturn(Optional.of(room));
-        when(bookingRepository.findConflictingBookings(anyString(), any(), any())).thenReturn(new ArrayList<>());
+        when(roomRepository.findById(room.getRoomID())).thenReturn(Optional.of(room));
+        when(bookingRepository.findConflictingBookings(any(UUID.class), any(), any())).thenReturn(new ArrayList<>());
         when(bookingRepository.save(any(AccommodationBooking.class))).thenReturn(booking);
 
         // Act
@@ -331,7 +332,7 @@ class AccommodationBookingRestServiceTest {
         // Assert
         assertNotNull(result);
         assertEquals(500000, result.getTotalPrice());
-        verify(roomRepository, times(1)).findById("APT-1234-001-101");
+        verify(roomRepository, times(1)).findById(room.getRoomID());
         verify(bookingRepository, times(1)).save(any(AccommodationBooking.class));
     }
 
@@ -341,7 +342,7 @@ class AccommodationBookingRestServiceTest {
         // Arrange
         // Create a new DTO for this specific test case
         CreateAccomodationBookingRequestDTO breakfastRequest = CreateAccomodationBookingRequestDTO.builder()
-                .roomID("APT-1234-001-101")
+                .roomID(room.getRoomID())
                 .checkInDate(today.toString())
                 .checkOutDate(tomorrow.toString())
                 .customerID(customerId)
@@ -356,8 +357,8 @@ class AccommodationBookingRestServiceTest {
         booking.setTotalPrice(550000); 
         booking.setBreakfast(true); // Ensure the mock response object also has breakfast
 
-        when(roomRepository.findById("APT-1234-001-101")).thenReturn(Optional.of(room));
-        when(bookingRepository.findConflictingBookings(anyString(), any(), any())).thenReturn(new ArrayList<>());
+        when(roomRepository.findById(room.getRoomID())).thenReturn(Optional.of(room));
+        when(bookingRepository.findConflictingBookings(any(UUID.class), any(), any())).thenReturn(new ArrayList<>());
         // We need to make sure the booking returned by save() reflects the breakfast
         when(bookingRepository.save(any(AccommodationBooking.class))).thenAnswer(invocation -> {
             AccommodationBooking savedBooking = invocation.getArgument(0);
@@ -382,21 +383,22 @@ class AccommodationBookingRestServiceTest {
     @DisplayName("Should throw exception when room not found")
     void testCreateBooking_RoomNotFound() {
         // Arrange
-        when(roomRepository.findById("INVALID")).thenReturn(Optional.empty());
-        createBookingRequest.setRoomID("INVALID");
+        UUID invalidId = UUID.randomUUID();
+        when(roomRepository.findById(invalidId)).thenReturn(Optional.empty());
+        createBookingRequest.setRoomID(invalidId);
 
         // Act & Assert
         assertThrows(IllegalArgumentException.class, () -> {
             bookingService.createNewBooking(createBookingRequest);
         });
-        verify(roomRepository, times(1)).findById("INVALID");
+        verify(roomRepository, times(1)).findById(invalidId);
     }
 
     @Test
     @DisplayName("Should throw exception when check-out date is before check-in date")
     void testCreateBooking_InvalidDates() {
         // Arrange
-        when(roomRepository.findById("APT-1234-001-101")).thenReturn(Optional.of(room));
+        when(roomRepository.findById(room.getRoomID())).thenReturn(Optional.of(room));
         createBookingRequest.setCheckInDate(tomorrow.toString());
         createBookingRequest.setCheckOutDate(today.toString());
 
@@ -404,14 +406,14 @@ class AccommodationBookingRestServiceTest {
         assertThrows(IllegalArgumentException.class, () -> 
             bookingService.createNewBooking(createBookingRequest)
         );
-        verify(roomRepository, times(1)).findById("APT-1234-001-101");
+        verify(roomRepository, times(1)).findById(room.getRoomID());
     }
 
     @Test
     @DisplayName("Should throw exception when check-in date is in the past")
     void testCreateBooking_CheckInInPast() {
         // Arrange
-        when(roomRepository.findById("APT-1234-001-101")).thenReturn(Optional.of(room));
+        when(roomRepository.findById(room.getRoomID())).thenReturn(Optional.of(room));
         
         // Gunakan 'yesterday' yang sudah didefinisikan di setUp
         createBookingRequest.setCheckInDate(yesterday.toString());
@@ -428,10 +430,10 @@ class AccommodationBookingRestServiceTest {
     @DisplayName("Should throw exception when room is already booked")
     void testCreateBooking_RoomAlreadyBooked() {
         // Arrange
-        when(roomRepository.findById("APT-1234-001-101")).thenReturn(Optional.of(room));
+        when(roomRepository.findById(room.getRoomID())).thenReturn(Optional.of(room));
         List<AccommodationBooking> conflicts = new ArrayList<>();
         conflicts.add(booking);
-        when(bookingRepository.findConflictingBookings(anyString(), any(), any())).thenReturn(conflicts);
+        when(bookingRepository.findConflictingBookings(any(UUID.class), any(), any())).thenReturn(conflicts);
 
         // Act & Assert
         Exception exception = assertThrows(IllegalArgumentException.class, () -> 
@@ -440,7 +442,7 @@ class AccommodationBookingRestServiceTest {
 
         // Assert
         assertTrue(exception.getMessage().contains("already booked"));
-        verify(bookingRepository, times(1)).findConflictingBookings(anyString(), any(), any());
+        verify(bookingRepository, times(1)).findConflictingBookings(any(UUID.class), any(), any());
     }
 
     @Test
@@ -449,8 +451,8 @@ class AccommodationBookingRestServiceTest {
         // Arrange
         room.setMaintenanceStart(today.atStartOfDay());
         room.setMaintenanceEnd(tomorrow.plusDays(1).atStartOfDay());
-        when(roomRepository.findById("APT-1234-001-101")).thenReturn(Optional.of(room));
-        when(bookingRepository.findConflictingBookings(anyString(), any(), any())).thenReturn(new ArrayList<>());
+        when(roomRepository.findById(room.getRoomID())).thenReturn(Optional.of(room));
+        when(bookingRepository.findConflictingBookings(any(UUID.class), any(), any())).thenReturn(new ArrayList<>());
 
         // Act & Assert
         Exception exception = assertThrows(IllegalArgumentException.class, () -> 
@@ -464,9 +466,9 @@ class AccommodationBookingRestServiceTest {
     @DisplayName("Should throw exception when capacity exceeds room type capacity")
     void testCreateBooking_ExceedsCapacity() {
         // Arrange
-        when(roomRepository.findById("APT-1234-001-101")).thenReturn(Optional.of(room));
+        when(roomRepository.findById(room.getRoomID())).thenReturn(Optional.of(room));
         createBookingRequest.setCapacity(5); // Room capacity is 2
-        when(bookingRepository.findConflictingBookings(anyString(), any(), any())).thenReturn(new ArrayList<>());
+        when(bookingRepository.findConflictingBookings(any(UUID.class), any(), any())).thenReturn(new ArrayList<>());
 
         // Act & Assert
         Exception exception = assertThrows(IllegalArgumentException.class, () -> 
@@ -476,7 +478,7 @@ class AccommodationBookingRestServiceTest {
         // Assert
         assertTrue(exception.getMessage().contains("exceeds room type maximum capacity"));
         // Verifikasi bahwa validasi konflik booking *sudah* dilewati
-        verify(bookingRepository, times(1)).findConflictingBookings(anyString(), any(), any());
+        verify(bookingRepository, times(1)).findConflictingBookings(any(UUID.class), any(), any());
     }
 
     // --- Test Update Booking ---
@@ -489,8 +491,8 @@ class AccommodationBookingRestServiceTest {
         // extraPay = 500k. Status should reset to 0.
         booking.setStatus(1); // Start from "Payment Confirmed"
         when(bookingRepository.findById(booking.getBookingID())).thenReturn(Optional.of(booking));
-        when(roomRepository.findById("APT-1234-001-101")).thenReturn(Optional.of(room));
-        when(bookingRepository.findConflictingBookings(anyString(), any(), any())).thenReturn(new ArrayList<>());
+        when(roomRepository.findById(room.getRoomID())).thenReturn(Optional.of(room));
+        when(bookingRepository.findConflictingBookings(any(UUID.class), any(), any())).thenReturn(new ArrayList<>());
         
         // Mock the save operation to capture the argument
         when(bookingRepository.save(any(AccommodationBooking.class))).thenAnswer(invocation -> {
@@ -527,8 +529,8 @@ class AccommodationBookingRestServiceTest {
         updateBookingRequest.setCheckOutDate(today.plusDays(1)); // 1 day
         
         when(bookingRepository.findById(booking.getBookingID())).thenReturn(Optional.of(booking));
-        when(roomRepository.findById("APT-1234-001-101")).thenReturn(Optional.of(room));
-        when(bookingRepository.findConflictingBookings(anyString(), any(), any())).thenReturn(new ArrayList<>());
+        when(roomRepository.findById(room.getRoomID())).thenReturn(Optional.of(room));
+        when(bookingRepository.findConflictingBookings(any(UUID.class), any(), any())).thenReturn(new ArrayList<>());
         
         // Mock save
         when(bookingRepository.save(any(AccommodationBooking.class))).thenAnswer(invocation -> {
@@ -569,7 +571,7 @@ class AccommodationBookingRestServiceTest {
         
         when(bookingRepository.findById(booking.getBookingID())).thenReturn(Optional.of(booking));
         when(roomRepository.findById(room.getRoomID())).thenReturn(Optional.of(room));
-        when(bookingRepository.findConflictingBookings(anyString(), any(), any())).thenReturn(new ArrayList<>());
+        when(bookingRepository.findConflictingBookings(any(UUID.class), any(), any())).thenReturn(new ArrayList<>());
         
         // Mock save
         when(bookingRepository.save(any(AccommodationBooking.class))).thenAnswer(invocation -> {
@@ -595,14 +597,15 @@ class AccommodationBookingRestServiceTest {
     @DisplayName("Should throw exception when updating non-existent booking")
     void testUpdateBooking_BookingNotFound() {
         // Arrange
-        when(bookingRepository.findById("INVALID")).thenReturn(Optional.empty());
-        updateBookingRequest.setBookingID("INVALID");
+        UUID invalidId = UUID.randomUUID();
+        when(bookingRepository.findById(invalidId)).thenReturn(Optional.empty());
+        updateBookingRequest.setBookingID(invalidId);
 
         // Act & Assert
         assertThrows(IllegalArgumentException.class, () -> 
             bookingService.updateBooking(updateBookingRequest)
         );
-        verify(bookingRepository, times(1)).findById("INVALID");
+        verify(bookingRepository, times(1)).findById(invalidId);
     }
 
     @Test
@@ -639,9 +642,10 @@ class AccommodationBookingRestServiceTest {
     void testUpdateBooking_NewRoomNotFound() {
         // Arrange
         booking.setStatus(0);
-        updateBookingRequest.setRoomID("INVALID-ROOM");
+        UUID invalidRoomId = UUID.randomUUID();
+        updateBookingRequest.setRoomID(invalidRoomId);
         when(bookingRepository.findById(booking.getBookingID())).thenReturn(Optional.of(booking));
-        when(roomRepository.findById("INVALID-ROOM")).thenReturn(Optional.empty());
+        when(roomRepository.findById(invalidRoomId)).thenReturn(Optional.empty());
 
         // Act & Assert
         Exception exception = assertThrows(IllegalArgumentException.class, () -> 
@@ -658,13 +662,13 @@ class AccommodationBookingRestServiceTest {
         
         // A separate booking that conflicts
         AccommodationBooking conflictingBooking = AccommodationBooking.builder()
-            .bookingID("CONFLICT-001")
+            .bookingID(UUID.randomUUID())
             .build();
         
         when(bookingRepository.findById(booking.getBookingID())).thenReturn(Optional.of(booking));
         when(roomRepository.findById(room.getRoomID())).thenReturn(Optional.of(room));
         // Find conflicts (and it's NOT the current booking)
-        when(bookingRepository.findConflictingBookings(anyString(), any(), any()))
+        when(bookingRepository.findConflictingBookings(any(UUID.class), any(), any()))
             .thenReturn(Collections.singletonList(conflictingBooking));
 
         // Act & Assert
@@ -941,7 +945,7 @@ class AccommodationBookingRestServiceTest {
         when(propertyRepository.findAll()).thenReturn(properties);
         
         // Mock revenue data: [propertyID, propertyName, totalRevenue]
-        Object[] revenueRow = new Object[]{property.getPropertyID(), property.getPropertyName(), 500000L};
+        Object[] revenueRow = new Object[]{property.getPropertyID().toString(), property.getPropertyName(), 500000L};
         List<Object[]> revenueData = Collections.singletonList(revenueRow);
         when(bookingRepository.getRevenueByPropertyPerMonth(month, year)).thenReturn(revenueData);
 

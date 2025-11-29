@@ -8,6 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.util.List;
+import java.util.UUID;
 
 import apap.ti._5.accomodation_2306221352_be.restdto.request.roomtype.UpdateRoomTypeRequestDTO;
 
@@ -17,8 +18,8 @@ import apap.ti._5.accomodation_2306221352_be.restdto.request.roomtype.UpdateRoom
 @Data
 public class UpdatePropertyRequestDTO {
     
-    @NotBlank(message = "Property ID is required")
-    private String propertyID;
+    @NotNull(message = "Property ID is required")
+    private UUID propertyID;
 
     @NotBlank(message = "Property name is required")
     @Size(min = 3, max = 100, message = "Property name must be between 3 and 100 characters")

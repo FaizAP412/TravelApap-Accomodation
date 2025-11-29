@@ -8,11 +8,11 @@ import java.util.UUID;
 
 public interface AccommodationReviewRestService {
     
-    List<AccommodationReviewResponseDTO> getReviewsByPropertyId(String propertyId, UUID ownerId, String userRole);
+    List<AccommodationReviewResponseDTO> getReviewsByPropertyId(UUID propertyId);
     
     List<AccommodationReviewResponseDTO> getReviewsByCustomerId(UUID customerId);
     
-    AccommodationReviewResponseDTO getReviewDetail(UUID reviewId, UUID userId, String userRole);
+    AccommodationReviewResponseDTO getReviewDetail(UUID reviewId);
     
-    AccommodationReviewResponseDTO createReview(CreateAccommodationReviewRequestDTO request, UUID customerId);
+    AccommodationReviewResponseDTO createReview(CreateAccommodationReviewRequestDTO request);
 }

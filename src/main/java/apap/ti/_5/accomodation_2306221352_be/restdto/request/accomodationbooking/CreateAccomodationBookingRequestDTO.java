@@ -18,7 +18,7 @@ import java.util.UUID;
 @AllArgsConstructor
 public class CreateAccomodationBookingRequestDTO {
     // Room Info
-    private String roomID;
+    private UUID roomID;
     
     // Check-in and Check-out dates
     @NotNull(message = "Check-in date is required")

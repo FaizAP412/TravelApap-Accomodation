@@ -18,7 +18,7 @@ public class CreateRoomTypeRequestDTO {
 
     @NotNull(message = "Price is required")
     @Min(value = 1, message = "Price must be greater than 0")
-    private int price;
+    private long price;
 
     @NotBlank(message = "Room type description is required")
     @Size(min = 5, max = 500, message = "Description must be between 5 and 500 characters")

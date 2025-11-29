@@ -2,6 +2,7 @@ package apap.ti._5.accomodation_2306221352_be.restcontroller;
 
 import java.util.Date;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -79,7 +80,7 @@ public class AccomodationBookingRestController {
 
     @GetMapping(DETAIL_BOOKING)
     public ResponseEntity<BaseResponseDTO<AccommodationBookingResponseDTO>> getBookingByID(
-            @PathVariable String id) {
+            @PathVariable UUID id) {
         var baseResponseDTO = new BaseResponseDTO<AccommodationBookingResponseDTO>();
 
         try {
@@ -91,7 +92,7 @@ public class AccomodationBookingRestController {
                 baseResponseDTO.setData(booking);
             } else {
                 baseResponseDTO.setStatus(HttpStatus.NOT_FOUND.value());
-                baseResponseDTO.setMessage("Booking not found");
+                baseResponseDTO.setMessage("Booking not found or you don't have permission to view it");
                 baseResponseDTO.setTimestamp(new Date());
             }
         } catch (Exception e) {
@@ -145,7 +146,7 @@ public class AccomodationBookingRestController {
 
     @GetMapping(CREATE_BOOKING_WITH_ROOM)
     public ResponseEntity<BaseResponseDTO<Object>> getBookingCreateFormWithRoom(
-            @PathVariable String roomId) {
+            @PathVariable UUID roomId) {
         
         var baseResponseDTO = new BaseResponseDTO<Object>();
         

@@ -3,6 +3,7 @@ package apap.ti._5.accomodation_2306221352_be.restcontroller;
 import java.time.LocalDate;
 import java.util.Date;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -141,7 +142,7 @@ public class PropertyRestController {
 
     @GetMapping(VIEW_PROPERTY)
     public ResponseEntity<BaseResponseDTO<PropertyResponseDTO>> getPropertyDetail(
-            @PathVariable String id,
+            @PathVariable UUID id,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkInDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkOutDate) {
 
@@ -221,7 +222,7 @@ public class PropertyRestController {
     }
 
     @GetMapping(GET_UPDATE_PROPERTY)
-    public ResponseEntity<BaseResponseDTO<PropertyResponseDTO>> getPropertyForUpdate(@PathVariable String id) {
+    public ResponseEntity<BaseResponseDTO<PropertyResponseDTO>> getPropertyForUpdate(@PathVariable UUID id) {
         var baseResponseDTO = new BaseResponseDTO<PropertyResponseDTO>();
 
         PropertyResponseDTO property = propertyRestService.getPropertyByID(id);
@@ -242,7 +243,7 @@ public class PropertyRestController {
     }
 
     @DeleteMapping(DELETE_PROPERTY)
-    public ResponseEntity<BaseResponseDTO<String>> deleteProperty(@PathVariable String id) {
+    public ResponseEntity<BaseResponseDTO<String>> deleteProperty(@PathVariable UUID id) {
         var baseResponseDTO = new BaseResponseDTO<String>();
 
         try {
@@ -257,7 +258,7 @@ public class PropertyRestController {
             baseResponseDTO.setStatus(HttpStatus.OK.value());
             baseResponseDTO.setMessage("Property deleted successfully");
             baseResponseDTO.setTimestamp(new Date());
-            baseResponseDTO.setData(id);
+            baseResponseDTO.setData(id.toString());
             return new ResponseEntity<>(baseResponseDTO, HttpStatus.OK);
         } catch (Exception e) {
             baseResponseDTO.setStatus(HttpStatus.INTERNAL_SERVER_ERROR.value());
@@ -310,7 +311,7 @@ public class PropertyRestController {
     }
 
     @GetMapping(GET_UPDATE_ROOM)
-    public ResponseEntity<BaseResponseDTO<PropertyResponseDTO>> getPropertyForAddRoomType(@PathVariable String id) {
+    public ResponseEntity<BaseResponseDTO<PropertyResponseDTO>> getPropertyForAddRoomType(@PathVariable UUID id) {
         var baseResponseDTO = new BaseResponseDTO<PropertyResponseDTO>();
 
         try {

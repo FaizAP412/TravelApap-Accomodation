@@ -8,6 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.util.List;
+import java.util.UUID;
 
 @AllArgsConstructor
 @NoArgsConstructor
@@ -15,8 +16,8 @@ import java.util.List;
 @Data
 public class AddRoomTypeRequestDTO {
 
-    @NotBlank(message = "Property ID is required")
-    private String propertyID;
+    @NotNull(message = "Property ID is required")
+    private UUID propertyID;
 
     @NotEmpty(message = "At least one room type is required")
     @Valid

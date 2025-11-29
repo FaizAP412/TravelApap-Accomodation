@@ -22,7 +22,7 @@ public class Property {
 
     @Id
     @Column(name = "property_id")
-    private String propertyID;
+    private UUID propertyID;
 
     @Column(name = "property_name", nullable = false)
     private String propertyName;
@@ -69,6 +69,9 @@ public class Property {
 
     @PrePersist
     protected void onCreate() {
+        if (this.propertyID == null) {
+            this.propertyID = UUID.randomUUID();
+        }
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
     }

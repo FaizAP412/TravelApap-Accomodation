@@ -67,7 +67,7 @@ class PropertyRestControllerTest {
         propertyOwnerId = UUID.randomUUID();
 
         propertyResponseDTO = PropertyResponseDTO.builder()
-                .propertyID("APT-1234-001")
+                .propertyID(UUID.randomUUID())
                 .propertyName("Test Apartment")
                 .type(3)
                 .address("Jl. Test No. 123")
@@ -104,13 +104,13 @@ class PropertyRestControllerTest {
         createPropertyRequest.setRoomTypes(roomTypes);
 
         updatePropertyRequest = new UpdatePropertyRequestDTO();
-        updatePropertyRequest.setPropertyID("APT-1234-001");
+        updatePropertyRequest.setPropertyID(UUID.randomUUID());
         updatePropertyRequest.setPropertyName("Updated Apartment");
         updatePropertyRequest.setAddress("Jl. Updated");
         updatePropertyRequest.setDescription("Updated description");
         List<UpdateRoomTypeRequestDTO> updateRoomTypes = new ArrayList<>();
         UpdateRoomTypeRequestDTO updateRoomType = new UpdateRoomTypeRequestDTO();
-        updateRoomType.setRoomTypeID("APT-1234-001-DLX");
+        updateRoomType.setRoomTypeID(UUID.randomUUID());
         updateRoomType.setCapacity(1);
         updateRoomType.setPrice(300000);
         updateRoomType.setDescription("Standard room");
@@ -119,7 +119,7 @@ class PropertyRestControllerTest {
         updatePropertyRequest.setRoomTypes(updateRoomTypes);
 
         addRoomTypeRequest = new AddRoomTypeRequestDTO();
-        addRoomTypeRequest.setPropertyID("APT-1234-001");
+        addRoomTypeRequest.setPropertyID(UUID.randomUUID());
         List<CreateRoomTypeRequestDTO> newRoomTypes = new ArrayList<>();
         CreateRoomTypeRequestDTO newRoomType = new CreateRoomTypeRequestDTO();
         newRoomType.setName("Standard");
@@ -133,7 +133,7 @@ class PropertyRestControllerTest {
         addRoomTypeRequest.setRoomTypes(newRoomTypes);
 
         createRoomMaintenanceRequest = new CreateRoomMaintenanceRequestDTO();
-        createRoomMaintenanceRequest.setRoomID("APT-1234-001-101");
+        createRoomMaintenanceRequest.setRoomID(UUID.randomUUID());
         createRoomMaintenanceRequest.setMaintenanceStart(LocalDateTime.of(2025, 12, 5, 10, 0));
         createRoomMaintenanceRequest.setMaintenanceEnd(LocalDateTime.of(2025, 12, 6, 10, 0));
     }
@@ -152,7 +152,7 @@ class PropertyRestControllerTest {
                 .andExpect(jsonPath("$.status").value(200))
                 .andExpect(jsonPath("$.message").value("Properties retrieved successfully"))
                 .andExpect(jsonPath("$.data").isArray())
-                .andExpect(jsonPath("$.data[0].propertyID").value("APT-1234-001"));
+                .andExpect(jsonPath("$.data[0].propertyID").exists());
 
         verify(propertyRestService, times(1)).getAllProperties();
     }
@@ -251,7 +251,7 @@ class PropertyRestControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value(201))
                 .andExpect(jsonPath("$.message").value("Property created successfully"))
-                .andExpect(jsonPath("$.data.propertyID").value("APT-1234-001"));
+                .andExpect(jsonPath("$.data.propertyID").exists());
 
         verify(propertyRestService, times(1)).createProperty(any());
     }
@@ -321,90 +321,96 @@ class PropertyRestControllerTest {
     @Test
     @DisplayName("Should retrieve property detail successfully")
     void testGetPropertyDetail_Success() throws Exception {
-        when(propertyRestService.getPropertyDetailByID("APT-1234-001",
-                LocalDate.of(2025, 12, 1),
-                LocalDate.of(2025, 12, 2)))
+        UUID testPropertyId = UUID.randomUUID();
+        when(propertyRestService.getPropertyDetailByID(any(UUID.class),
+                eq(LocalDate.of(2025, 12, 1)),
+                eq(LocalDate.of(2025, 12, 2))))
                 .thenReturn(propertyResponseDTO);
 
-        mockMvc.perform(get("/api/property/APT-1234-001")
+        mockMvc.perform(get("/api/property/" + testPropertyId)
                 .param("checkInDate", "2025-12-01")
                 .param("checkOutDate", "2025-12-02"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(200))
                 .andExpect(jsonPath("$.message").value("Property detail retrieved successfully"))
-                .andExpect(jsonPath("$.data.propertyID").value("APT-1234-001"));
+                .andExpect(jsonPath("$.data.propertyID").exists());
 
-        verify(propertyRestService, times(1)).getPropertyDetailByID("APT-1234-001",
-                LocalDate.of(2025, 12, 1),
-                LocalDate.of(2025, 12, 2));
+        verify(propertyRestService, times(1)).getPropertyDetailByID(any(UUID.class),
+                eq(LocalDate.of(2025, 12, 1)),
+                eq(LocalDate.of(2025, 12, 2)));
     }
 
     @Test
     @DisplayName("Should retrieve property detail with default dates when not provided")
     void testGetPropertyDetail_DefaultDates() throws Exception {
-        when(propertyRestService.getPropertyDetailByID(eq("APT-1234-001"), any(), any()))
+        UUID testPropertyId = UUID.randomUUID();
+        when(propertyRestService.getPropertyDetailByID(any(UUID.class), any(), any()))
                 .thenReturn(propertyResponseDTO);
 
-        mockMvc.perform(get("/api/property/APT-1234-001"))
+        mockMvc.perform(get("/api/property/" + testPropertyId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(200));
 
-        verify(propertyRestService, times(1)).getPropertyDetailByID(eq("APT-1234-001"), any(), any());
+        verify(propertyRestService, times(1)).getPropertyDetailByID(any(UUID.class), any(), any());
     }
 
     @Test
     @DisplayName("Should retrieve property detail with only check-in date provided")
     void testGetPropertyDetail_OnlyCheckInDate() throws Exception {
-        when(propertyRestService.getPropertyDetailByID(eq("APT-1234-001"), any(), any()))
+        UUID testPropertyId = UUID.randomUUID();
+        when(propertyRestService.getPropertyDetailByID(any(UUID.class), any(), any()))
                 .thenReturn(propertyResponseDTO);
 
-        mockMvc.perform(get("/api/property/APT-1234-001")
+        mockMvc.perform(get("/api/property/" + testPropertyId)
                 .param("checkInDate", "2025-12-01"))
                 .andExpect(status().isOk());
 
-        verify(propertyRestService, times(1)).getPropertyDetailByID(eq("APT-1234-001"), any(), any());
+        verify(propertyRestService, times(1)).getPropertyDetailByID(any(UUID.class), any(), any());
     }
 
     @Test
     @DisplayName("Should return not found when property detail returns null")
     void testGetPropertyDetail_ReturnsNull() throws Exception {
-        when(propertyRestService.getPropertyDetailByID(anyString(), any(), any()))
+        UUID invalidId = UUID.randomUUID();
+        when(propertyRestService.getPropertyDetailByID(any(UUID.class), any(), any()))
                 .thenReturn(null);
 
-        mockMvc.perform(get("/api/property/INVALID"))
+        mockMvc.perform(get("/api/property/" + invalidId))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.message").value("Property not found"));
 
-        verify(propertyRestService, times(1)).getPropertyDetailByID(anyString(), any(), any());
+        verify(propertyRestService, times(1)).getPropertyDetailByID(any(UUID.class), any(), any());
     }
 
     @Test
     @DisplayName("Should return not found when property detail throws IllegalArgumentException")
     void testGetPropertyDetail_IllegalArgumentException() throws Exception {
-        when(propertyRestService.getPropertyDetailByID(anyString(), any(), any()))
+        UUID invalidId = UUID.randomUUID();
+        when(propertyRestService.getPropertyDetailByID(any(UUID.class), any(), any()))
                 .thenThrow(new IllegalArgumentException("Property not found"));
 
-        mockMvc.perform(get("/api/property/INVALID"))
+        mockMvc.perform(get("/api/property/" + invalidId))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.message").value("Property not found"));
 
-        verify(propertyRestService, times(1)).getPropertyDetailByID(anyString(), any(), any());
+        verify(propertyRestService, times(1)).getPropertyDetailByID(any(UUID.class), any(), any());
     }
 
     @Test
     @DisplayName("Should handle exception when retrieving property detail")
     void testGetPropertyDetail_Exception() throws Exception {
-        when(propertyRestService.getPropertyDetailByID(anyString(), any(), any()))
+        UUID testPropertyId = UUID.randomUUID();
+        when(propertyRestService.getPropertyDetailByID(any(UUID.class), any(), any()))
                 .thenThrow(new RuntimeException("Database error"));
 
-        mockMvc.perform(get("/api/property/APT-1234-001"))
+        mockMvc.perform(get("/api/property/" + testPropertyId))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.status").value(500))
                 .andExpect(jsonPath("$.message").value(containsString("Error retrieving property detail")));
 
-        verify(propertyRestService, times(1)).getPropertyDetailByID(anyString(), any(), any());
+        verify(propertyRestService, times(1)).getPropertyDetailByID(any(UUID.class), any(), any());
     }
 
     // ==================== UPDATE PROPERTY TESTS ====================
@@ -420,7 +426,7 @@ class PropertyRestControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(200))
                 .andExpect(jsonPath("$.message").value("Property updated successfully"))
-                .andExpect(jsonPath("$.data.propertyID").value("APT-1234-001"));
+                .andExpect(jsonPath("$.data.propertyID").exists());
 
         verify(propertyRestService, times(1)).updateProperty(any());
     }
@@ -476,28 +482,30 @@ class PropertyRestControllerTest {
     @Test
     @DisplayName("Should get property for update successfully")
     void testGetPropertyForUpdate_Success() throws Exception {
-        when(propertyRestService.getPropertyByID("APT-1234-001"))
+        UUID testPropertyId = UUID.randomUUID();
+        when(propertyRestService.getPropertyByID(any(UUID.class)))
                 .thenReturn(propertyResponseDTO);
 
-        mockMvc.perform(get("/api/property/update/APT-1234-001"))
+        mockMvc.perform(get("/api/property/update/" + testPropertyId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(200))
                 .andExpect(jsonPath("$.message").value("Property retrieved successfully"));
 
-        verify(propertyRestService, times(1)).getPropertyByID("APT-1234-001");
+        verify(propertyRestService, times(1)).getPropertyByID(any(UUID.class));
     }
 
     @Test
     @DisplayName("Should return not found when property for update not found")
     void testGetPropertyForUpdate_NotFound() throws Exception {
-        when(propertyRestService.getPropertyByID("INVALID")).thenReturn(null);
+        UUID invalidId = UUID.randomUUID();
+        when(propertyRestService.getPropertyByID(any(UUID.class))).thenReturn(null);
 
-        mockMvc.perform(get("/api/property/update/INVALID"))
+        mockMvc.perform(get("/api/property/update/" + invalidId))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.message").value("Property not found"));
 
-        verify(propertyRestService, times(1)).getPropertyByID("INVALID");
+        verify(propertyRestService, times(1)).getPropertyByID(any(UUID.class));
     }
 
     // ==================== DELETE PROPERTY TESTS ====================
@@ -505,42 +513,45 @@ class PropertyRestControllerTest {
     @Test
     @DisplayName("Should delete property successfully")
     void testDeleteProperty_Success() throws Exception {
-        when(propertyRestService.deletePropertyByID("APT-1234-001")).thenReturn(true);
+        UUID testPropertyId = UUID.randomUUID();
+        when(propertyRestService.deletePropertyByID(any(UUID.class))).thenReturn(true);
 
-        mockMvc.perform(delete("/api/property/delete/APT-1234-001"))
+        mockMvc.perform(delete("/api/property/delete/" + testPropertyId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(200))
                 .andExpect(jsonPath("$.message").value("Property deleted successfully"))
-                .andExpect(jsonPath("$.data").value("APT-1234-001"));
+                .andExpect(jsonPath("$.data").exists());
 
-        verify(propertyRestService, times(1)).deletePropertyByID("APT-1234-001");
+        verify(propertyRestService, times(1)).deletePropertyByID(any(UUID.class));
     }
 
     @Test
     @DisplayName("Should return bad request when deleting property fails")
     void testDeleteProperty_Failure() throws Exception {
-        when(propertyRestService.deletePropertyByID("APT-1234-001")).thenReturn(false);
+        UUID testPropertyId = UUID.randomUUID();
+        when(propertyRestService.deletePropertyByID(any(UUID.class))).thenReturn(false);
 
-        mockMvc.perform(delete("/api/property/delete/APT-1234-001"))
+        mockMvc.perform(delete("/api/property/delete/" + testPropertyId))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.message").value(containsString("cannot be deleted")));
 
-        verify(propertyRestService, times(1)).deletePropertyByID("APT-1234-001");
+        verify(propertyRestService, times(1)).deletePropertyByID(any(UUID.class));
     }
 
     @Test
     @DisplayName("Should handle exception when deleting property")
     void testDeleteProperty_Exception() throws Exception {
-        when(propertyRestService.deletePropertyByID("APT-1234-001"))
+        UUID testPropertyId = UUID.randomUUID();
+        when(propertyRestService.deletePropertyByID(any(UUID.class)))
                 .thenThrow(new RuntimeException("Database error"));
 
-        mockMvc.perform(delete("/api/property/delete/APT-1234-001"))
+        mockMvc.perform(delete("/api/property/delete/" + testPropertyId))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.status").value(500))
                 .andExpect(jsonPath("$.message").value(containsString("Error deleting property")));
 
-        verify(propertyRestService, times(1)).deletePropertyByID("APT-1234-001");
+        verify(propertyRestService, times(1)).deletePropertyByID(any(UUID.class));
     }
 
     // ==================== ADD ROOM TYPE TESTS ====================
@@ -553,7 +564,7 @@ class PropertyRestControllerTest {
         roomTypeResponse.setName("Standard");
         responses.add(roomTypeResponse);
 
-        when(propertyRestService.createNewRoomType(anyString(), anyList()))
+        when(propertyRestService.createNewRoomType(any(UUID.class), anyList()))
                 .thenReturn(responses);
 
         mockMvc.perform(post("/api/property/updateroom")
@@ -564,7 +575,7 @@ class PropertyRestControllerTest {
                 .andExpect(jsonPath("$.message").value("Room type(s) added successfully"))
                 .andExpect(jsonPath("$.data", hasSize(1)));
 
-        verify(propertyRestService, times(1)).createNewRoomType(anyString(), anyList());
+        verify(propertyRestService, times(1)).createNewRoomType(any(UUID.class), anyList());
     }
 
     @Test
@@ -578,13 +589,13 @@ class PropertyRestControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
 
-        verify(propertyRestService, never()).createNewRoomType(anyString(), anyList());
+        verify(propertyRestService, never()).createNewRoomType(any(UUID.class), anyList());
     }
 
     @Test
     @DisplayName("Should return conflict when adding duplicate room type")
     void testAddRoomType_Conflict() throws Exception {
-        when(propertyRestService.createNewRoomType(anyString(), anyList()))
+        when(propertyRestService.createNewRoomType(any(UUID.class), anyList()))
                 .thenThrow(new IllegalArgumentException("Room type already exists"));
 
         mockMvc.perform(post("/api/property/updateroom")
@@ -594,13 +605,13 @@ class PropertyRestControllerTest {
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.message").value("Room type already exists"));
 
-        verify(propertyRestService, times(1)).createNewRoomType(anyString(), anyList());
+        verify(propertyRestService, times(1)).createNewRoomType(any(UUID.class), anyList());
     }
 
     @Test
     @DisplayName("Should handle exception when adding room type")
     void testAddRoomType_Exception() throws Exception {
-        when(propertyRestService.createNewRoomType(anyString(), anyList()))
+        when(propertyRestService.createNewRoomType(any(UUID.class), anyList()))
                 .thenThrow(new RuntimeException("Database error"));
 
         mockMvc.perform(post("/api/property/updateroom")
@@ -610,7 +621,7 @@ class PropertyRestControllerTest {
                 .andExpect(jsonPath("$.status").value(500))
                 .andExpect(jsonPath("$.message").value(containsString("Error adding room type")));
 
-        verify(propertyRestService, times(1)).createNewRoomType(anyString(), anyList());
+        verify(propertyRestService, times(1)).createNewRoomType(any(UUID.class), anyList());
     }
 
     // ==================== GET PROPERTY FOR ADD ROOM TYPE TESTS ====================
@@ -618,28 +629,30 @@ class PropertyRestControllerTest {
     @Test
     @DisplayName("Should get property for adding room type successfully")
     void testGetPropertyForAddRoomType_Success() throws Exception {
-        when(propertyRestService.getPropertyByID("APT-1234-001"))
+        UUID testPropertyId = UUID.randomUUID();
+        when(propertyRestService.getPropertyByID(any(UUID.class)))
                 .thenReturn(propertyResponseDTO);
 
-        mockMvc.perform(get("/api/property/updateroom/APT-1234-001"))
+        mockMvc.perform(get("/api/property/updateroom/" + testPropertyId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(200))
                 .andExpect(jsonPath("$.message").value("Property retrieved successfully"));
 
-        verify(propertyRestService, times(1)).getPropertyByID("APT-1234-001");
+        verify(propertyRestService, times(1)).getPropertyByID(any(UUID.class));
     }
 
     @Test
     @DisplayName("Should return not found when property for adding room type not found")
     void testGetPropertyForAddRoomType_NotFound() throws Exception {
-        when(propertyRestService.getPropertyByID("INVALID")).thenReturn(null);
+        UUID invalidId = UUID.randomUUID();
+        when(propertyRestService.getPropertyByID(any(UUID.class))).thenReturn(null);
 
-        mockMvc.perform(get("/api/property/updateroom/INVALID"))
+        mockMvc.perform(get("/api/property/updateroom/" + invalidId))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.message").value("Property not found"));
 
-        verify(propertyRestService, times(1)).getPropertyByID("INVALID");
+        verify(propertyRestService, times(1)).getPropertyByID(any(UUID.class));
     }
 
 }

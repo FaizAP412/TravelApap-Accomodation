@@ -22,7 +22,7 @@ public class AccommodationBooking {
 
     @Id
     @Column(name = "booking_id")
-    private String bookingID;
+    private UUID bookingID;
 
     @Column(name = "check_in_date", nullable = false)
     private LocalDateTime checkInDate;
@@ -80,6 +80,9 @@ public class AccommodationBooking {
 
     @PrePersist
     protected void onCreate() {
+        if (this.bookingID == null) {
+            this.bookingID = UUID.randomUUID();
+        }
         this.createdDate = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
     }

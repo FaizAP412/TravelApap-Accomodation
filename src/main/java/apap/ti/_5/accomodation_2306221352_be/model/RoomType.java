@@ -10,6 +10,7 @@ import org.hibernate.annotations.SQLDelete;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 @Data
 @Builder(toBuilder = true)
@@ -22,13 +23,13 @@ public class RoomType {
 
     @Id
     @Column(name = "room_type_id")
-    private String roomTypeID;
+    private UUID roomTypeID;
 
     @Column(name = "name", nullable = false)
     private String name;
 
     @Column(name = "price", nullable = false)
-    private int price;
+    private long price;
 
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;
@@ -61,6 +62,9 @@ public class RoomType {
 
     @PrePersist
     protected void onCreate() {
+        if (this.roomTypeID == null) {
+            this.roomTypeID = UUID.randomUUID();
+        }
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
     }

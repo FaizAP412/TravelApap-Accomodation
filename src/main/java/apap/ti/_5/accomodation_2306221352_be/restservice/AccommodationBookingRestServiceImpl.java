@@ -14,11 +14,15 @@ import apap.ti._5.accomodation_2306221352_be.restdto.response.accomodationbookin
 import apap.ti._5.accomodation_2306221352_be.restdto.response.property.PropertyRevenueResponseDTO;
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -38,6 +42,54 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
     private final RoomRepository roomRepository;
     private final PropertyRepository propertyRepository;
 
+    // ===== Helper methods untuk extract JWT info dari SecurityContextHolder =====
+    
+    /**
+     * Get current user's role from JWT token in SecurityContext
+     */
+    private String getCurrentUserRole() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getAuthorities() != null 
+            && !authentication.getAuthorities().isEmpty()) {
+            return authentication.getAuthorities().iterator().next().getAuthority();
+        }
+        return null;
+    }
+
+    /**
+     * Get current user's ID from JWT token in SecurityContext
+     */
+    @SuppressWarnings("unchecked")
+    private String getCurrentUserId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getDetails() instanceof Map) {
+            Map<String, String> details = (Map<String, String>) authentication.getDetails();
+            return details.get("userId");
+        }
+        return null;
+    }
+
+    /**
+     * Check if current user is Customer
+     */
+    private boolean isCustomer() {
+        return "Customer".equals(getCurrentUserRole());
+    }
+
+    /**
+     * Check if current user is Accommodation Owner
+     */
+    private boolean isAccommodationOwner() {
+        return "Accomodation Owner".equals(getCurrentUserRole());
+    }
+
+    /**
+     * Check if current user is Superadmin
+     */
+    private boolean isSuperadmin() {
+        return "Superadmin".equals(getCurrentUserRole());
+    }
+
     public long countAllBookings() {
         return bookingRepository.count();
     }
@@ -48,6 +100,26 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
         updateBookingStatuses();
         
         List<AccommodationBooking> bookings = bookingRepository.findAllByOrderByBookingIDDesc();
+        
+        // Apply RBAC filtering
+        if (isCustomer()) {
+            // Customer: only see their own bookings
+            String userId = getCurrentUserId();
+            bookings = bookings.stream()
+                    .filter(b -> userId.equals(b.getCustomerID().toString()))
+                    .collect(Collectors.toList());
+        } else if (isAccommodationOwner()) {
+            // Accommodation Owner: only see bookings for their properties
+            String userId = getCurrentUserId();
+            bookings = bookings.stream()
+                    .filter(b -> {
+                        String ownerId = b.getRoom().getRoomType().getProperty().getOwnerID().toString();
+                        return userId.equals(ownerId);
+                    })
+                    .collect(Collectors.toList());
+        }
+        // Superadmin: see all bookings (no filter)
+        
         return bookings.stream()
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
@@ -74,16 +146,57 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
             bookings = bookingRepository.findAllByOrderByBookingIDDesc();
         }
         
+        // Apply RBAC filtering
+        if (isCustomer()) {
+            // Customer: only see their own bookings
+            String userId = getCurrentUserId();
+            bookings = bookings.stream()
+                    .filter(b -> userId.equals(b.getCustomerID()))
+                    .collect(Collectors.toList());
+        } else if (isAccommodationOwner()) {
+            // Accommodation Owner: only see bookings for their properties
+            String userId = getCurrentUserId();
+            bookings = bookings.stream()
+                    .filter(b -> {
+                        String ownerId = b.getRoom().getRoomType().getProperty().getOwnerID().toString();
+                        return userId.equals(ownerId);
+                    })
+                    .collect(Collectors.toList());
+        }
+        // Superadmin: see all bookings (no filter)
+        
         return bookings.stream()
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
     }
 
     @Override
-    public AccommodationBookingResponseDTO getBookingByID(String id) {
+    public AccommodationBookingResponseDTO getBookingByID(UUID id) {
         AccommodationBooking booking = bookingRepository.findById(id)
                 .orElse(null);
-        return booking != null ? convertToDetailDTO(booking) : null;
+        
+        if (booking == null) {
+            return null;
+        }
+        
+        // Apply RBAC check
+        if (isCustomer()) {
+            // Customer: only see their own bookings
+            String userId = getCurrentUserId();
+            if (userId == null || !userId.equals(booking.getCustomerID().toString())) {
+                return null; // Not authorized
+            }
+        } else if (isAccommodationOwner()) {
+            // Accommodation Owner: only see bookings for their properties
+            String userId = getCurrentUserId();
+            String ownerId = booking.getRoom().getRoomType().getProperty().getOwnerID().toString();
+            if (userId == null || !userId.equals(ownerId)) {
+                return null; // Not authorized
+            }
+        }
+        // Superadmin: can see all bookings
+        
+        return convertToDetailDTO(booking);
     }
 
     @Override
@@ -142,12 +255,8 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
             totalPrice += 50000L * totalDays; // Add Rp50.000 per day for breakfast
         }
 
-        // Generate booking ID
-        String bookingID = generateBookingID(bookingRequest.getRoomID(), checkInDateTime);
-
-        // Create booking
+        // Create booking (bookingID will be auto-generated by @PrePersist)
         AccommodationBooking booking = AccommodationBooking.builder()
-                .bookingID(bookingID)
                 .checkInDate(checkInDateTime)
                 .checkOutDate(checkOutDateTime)
                 .totalDays(totalDays)
@@ -555,9 +664,9 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
         List<PropertyRevenueResponseDTO> propertyRevenues = new java.util.ArrayList<>();
 
         // Create map dari revenue data untuk quick lookup
-        java.util.Map<String, Long> revenueMap = new java.util.HashMap<>();
+        java.util.Map<java.util.UUID, Long> revenueMap = new java.util.HashMap<>();
         for (Object[] row : revenueData) {
-            String propertyID = (String) row[0];
+            java.util.UUID propertyID = (java.util.UUID) row[0];
             Long revenue = ((Number) row[2]).longValue();
             revenueMap.put(propertyID, revenue);
         }
@@ -588,33 +697,15 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
                 .build();
     }
 
-    private String generateBookingID(String roomID, LocalDateTime bookingDateTime) {
-        // Extract last 7 digits from room ID
-        // Example: APT-0000-004-101 -> 004-101
-        String roomIDPart = roomID.substring(Math.max(0, roomID.length() - 7));
-        
-        // Format: BOOK-004-101-2025-10-24-10:38:12
-        String dateTimePart = String.format(
-            "%d-%02d-%02d-%02d:%02d:%02d",
-            bookingDateTime.getYear(),
-            bookingDateTime.getMonthValue(),
-            bookingDateTime.getDayOfMonth(),
-            bookingDateTime.getHour(),
-            bookingDateTime.getMinute(),
-            bookingDateTime.getSecond()
-        );
-        
-        return "BOOK-" + roomIDPart + "-" + dateTimePart;
-    }
-
     private AccommodationBookingResponseDTO convertToDTO(AccommodationBooking booking) {
         String propertyName = booking.getRoom().getRoomType().getProperty().getPropertyName();
-        String propertyID = booking.getRoom().getRoomType().getProperty().getPropertyID();
+        UUID propertyID = booking.getRoom().getRoomType().getProperty().getPropertyID();
         String roomNumber = booking.getRoom().getRoomNumber();
-        String roomID = booking.getRoom().getRoomID();
+        UUID roomID = booking.getRoom().getRoomID();
         
         return AccommodationBookingResponseDTO.builder()
                 .bookingID(booking.getBookingID())
+                .customerID(booking.getCustomerID())
                 .propertyName(propertyName)
                 .propertyID(propertyID)
                 .roomNumber(roomNumber)

@@ -8,6 +8,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.UUID;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -15,7 +17,7 @@ import lombok.NoArgsConstructor;
 public class CreateAccommodationReviewRequestDTO {
     
     @NotBlank(message = "Accommodation booking ID is required")
-    private String accommodationBookingId;
+    private UUID accommodationBookingId;
     
     @Min(value = 1, message = "Cleanliness rating must be between 1 and 5")
     @Max(value = 5, message = "Cleanliness rating must be between 1 and 5")

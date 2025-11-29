@@ -14,7 +14,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AccommodationBookingResponseDTO {
-    private String bookingID;
+    private UUID bookingID;
     
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime checkInDate;
@@ -36,10 +36,10 @@ public class AccommodationBookingResponseDTO {
     private Long extraPay;
     private Integer capacity;
     
-    private String roomID;
+    private UUID roomID;
     private String roomNumber;
     private String roomTypeName;
-    private String propertyID;
+    private UUID propertyID;
     private String propertyName;
     
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")

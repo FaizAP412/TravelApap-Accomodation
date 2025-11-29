@@ -18,12 +18,12 @@ import java.util.UUID;
 @AllArgsConstructor
 public class UpdateAccomodationBookingRequestDTO {
     // Booking ID (immutable)
-    @NotBlank(message = "Booking ID is required")
-    private String bookingID;
+    @NotNull(message = "Booking ID is required")
+    private UUID bookingID;
     
     // Room Info (can change)
-    @NotBlank(message = "Room ID is required")
-    private String roomID;
+    @NotNull(message = "Room ID is required")
+    private UUID roomID;
     
     // Check-in and Check-out dates
     @NotNull(message = "Check-in date is required")

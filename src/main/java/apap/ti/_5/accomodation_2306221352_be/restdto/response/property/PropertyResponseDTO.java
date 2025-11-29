@@ -16,7 +16,7 @@ import apap.ti._5.accomodation_2306221352_be.restdto.response.roomtype.RoomTypeR
 @Builder
 @Data
 public class PropertyResponseDTO {
-    private String propertyID;
+    private UUID propertyID;
     private String propertyName;
     private int type;
     private String address;

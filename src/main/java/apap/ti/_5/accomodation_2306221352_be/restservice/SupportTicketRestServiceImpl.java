@@ -17,11 +17,14 @@ import apap.ti._5.accomodation_2306221352_be.restdto.response.supportticket.Supp
 import apap.ti._5.accomodation_2306221352_be.restdto.response.supportticket.SupportTicketResponseDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.supportticket.TicketMessageResponseDTO;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -35,14 +38,72 @@ public class SupportTicketRestServiceImpl implements SupportTicketRestService {
     private final AccommodationBookingRepository bookingRepository;
     private final AccommodationBookingRestService bookingService;
 
+    // Helper methods to extract user info from SecurityContext
+    private String getCurrentUserRole() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getDetails() instanceof Map) {
+            Map<String, Object> details = (Map<String, Object>) auth.getDetails();
+            return (String) details.get("role");
+        }
+        return null;
+    }
+
+    private UUID getCurrentUserId() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getDetails() instanceof Map) {
+            Map<String, Object> details = (Map<String, Object>) auth.getDetails();
+            String userId = (String) details.get("userId");
+            return userId != null ? UUID.fromString(userId) : null;
+        }
+        return null;
+    }
+
+    private String getCurrentUserName() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getDetails() instanceof Map) {
+            Map<String, Object> details = (Map<String, Object>) auth.getDetails();
+            return (String) details.get("username");
+        }
+        return null;
+    }
+
+    private boolean isSuperadmin() {
+        String role = getCurrentUserRole();
+        return "Superadmin".equalsIgnoreCase(role);
+    }
+
+    private boolean isVendorRole(String role) {
+        return role != null && (
+                role.equalsIgnoreCase("Accomodation Owner") ||
+                role.equalsIgnoreCase("Flight Airline") ||
+                role.equalsIgnoreCase("Rental Vendor") ||
+                role.equalsIgnoreCase("Insurance Provider") ||
+                role.equalsIgnoreCase("Tour Package Vendor")
+        );
+    }
+
+    private String mapRoleToServiceSource(String role) {
+        if (role == null) return null;
+        
+        if (role.equalsIgnoreCase("Accomodation Owner")) return "Accommodation";
+        if (role.equalsIgnoreCase("Flight Airline")) return "Flight";
+        if (role.equalsIgnoreCase("Rental Vendor")) return "Vehicle Rental";
+        if (role.equalsIgnoreCase("Insurance Provider")) return "Insurance";
+        if (role.equalsIgnoreCase("Tour Package Vendor")) return "Package";
+        
+        return null;
+    }
+
     @Override
     public List<SupportTicketResponseDTO> getAllTickets(UUID userId, Integer status, String serviceSource, String userRole) {
+        // Get current user info from SecurityContext
+        String currentUserRole = getCurrentUserRole();
+        UUID currentUserId = getCurrentUserId();
+        
         List<SupportTicket> tickets;
 
-        // TODO: Uncomment when role-based authorization is ready
-        /*
-        // Superadmin can see all tickets
-        if ("Superadmin".equalsIgnoreCase(userRole)) {
+        // RBAC: Superadmin can see all tickets
+        if (isSuperadmin()) {
             if (status != null && serviceSource != null) {
                 tickets = ticketRepository.findByStatusAndExternalServiceSourceOrderByCreatedAtDesc(status, serviceSource);
             } else if (status != null) {
@@ -53,38 +114,26 @@ public class SupportTicketRestServiceImpl implements SupportTicketRestService {
                 tickets = ticketRepository.findAllByOrderByCreatedAtDesc();
             }
         }
-        // Vendors can only see tickets related to their service
-        else if (isVendorRole(userRole)) {
-            String mappedServiceSource = mapRoleToServiceSource(userRole);
+        // RBAC: Vendors can only see tickets related to their service
+        else if (isVendorRole(currentUserRole)) {
+            String mappedServiceSource = serviceSource != null ? serviceSource : mapRoleToServiceSource(currentUserRole);
             if (status != null) {
                 tickets = ticketRepository.findByStatusAndExternalServiceSourceOrderByCreatedAtDesc(status, mappedServiceSource);
             } else {
                 tickets = ticketRepository.findByExternalServiceSourceOrderByCreatedAtDesc(mappedServiceSource);
             }
         }
-        // Customers can only see their own tickets
+        // RBAC: Customers can only see their own tickets
         else {
             if (status != null && serviceSource != null) {
-                tickets = ticketRepository.findWithFilters(userId, status, serviceSource);
+                tickets = ticketRepository.findWithFilters(currentUserId, status, serviceSource);
             } else if (status != null) {
-                tickets = ticketRepository.findByUserIdAndStatusOrderByCreatedAtDesc(userId, status);
+                tickets = ticketRepository.findByUserIdAndStatusOrderByCreatedAtDesc(currentUserId, status);
             } else if (serviceSource != null) {
-                tickets = ticketRepository.findByUserIdAndExternalServiceSourceOrderByCreatedAtDesc(userId, serviceSource);
+                tickets = ticketRepository.findByUserIdAndExternalServiceSourceOrderByCreatedAtDesc(currentUserId, serviceSource);
             } else {
-                tickets = ticketRepository.findByUserIdOrderByCreatedAtDesc(userId);
+                tickets = ticketRepository.findByUserIdOrderByCreatedAtDesc(currentUserId);
             }
-        }
-        */
-
-        // Temporary: Return all tickets without role checking
-        if (status != null && serviceSource != null) {
-            tickets = ticketRepository.findByStatusAndExternalServiceSourceOrderByCreatedAtDesc(status, serviceSource);
-        } else if (status != null) {
-            tickets = ticketRepository.findByStatusOrderByCreatedAtDesc(status);
-        } else if (serviceSource != null) {
-            tickets = ticketRepository.findByExternalServiceSourceOrderByCreatedAtDesc(serviceSource);
-        } else {
-            tickets = ticketRepository.findAllByOrderByCreatedAtDesc();
         }
 
         return tickets.stream()
@@ -96,6 +145,24 @@ public class SupportTicketRestServiceImpl implements SupportTicketRestService {
     public SupportTicketDetailResponseDTO getTicketDetail(UUID ticketId) {
         SupportTicket ticket = ticketRepository.findByTicketIdAndDeletedAtIsNull(ticketId)
                 .orElseThrow(() -> new IllegalArgumentException("Support ticket not found with ID: " + ticketId));
+
+        // RBAC: Verify user has access to this ticket
+        String currentUserRole = getCurrentUserRole();
+        UUID currentUserId = getCurrentUserId();
+        
+        if (!isSuperadmin()) {
+            // Customer can only view their own tickets
+            if (!isVendorRole(currentUserRole) && !ticket.getUserId().equals(currentUserId)) {
+                throw new IllegalArgumentException("You are not authorized to view this ticket");
+            }
+            // Vendor can only view tickets for their service
+            if (isVendorRole(currentUserRole)) {
+                String vendorServiceSource = mapRoleToServiceSource(currentUserRole);
+                if (!ticket.getExternalServiceSource().equalsIgnoreCase(vendorServiceSource)) {
+                    throw new IllegalArgumentException("You are not authorized to view this ticket");
+                }
+            }
+        }
 
         // Get messages
         List<TicketMessageResponseDTO> messages = messageRepository
@@ -117,7 +184,7 @@ public class SupportTicketRestServiceImpl implements SupportTicketRestService {
 
         if ("Accommodation".equalsIgnoreCase(ticket.getExternalServiceSource())) {
             try {
-                bookingInfo = bookingService.getBookingByID(ticket.getExternalBookingId());
+                bookingInfo = bookingService.getBookingByID(UUID.fromString(ticket.getExternalBookingId()));
                 if (bookingInfo == null) {
                     bookingInfoMessage = "Booking data not found";
                 }
@@ -173,6 +240,17 @@ public class SupportTicketRestServiceImpl implements SupportTicketRestService {
         SupportTicket ticket = ticketRepository.findByTicketIdAndDeletedAtIsNull(ticketId)
                 .orElseThrow(() -> new IllegalArgumentException("Support ticket not found with ID: " + ticketId));
 
+        // RBAC: Only Superadmin or relevant vendor can update status
+        String currentUserRole = getCurrentUserRole();
+        if (!isSuperadmin() && isVendorRole(currentUserRole)) {
+            String vendorServiceSource = mapRoleToServiceSource(currentUserRole);
+            if (!ticket.getExternalServiceSource().equalsIgnoreCase(vendorServiceSource)) {
+                throw new IllegalArgumentException("You are not authorized to update this ticket status");
+            }
+        } else if (!isSuperadmin() && !isVendorRole(currentUserRole)) {
+            throw new IllegalArgumentException("Only admin or vendors can update ticket status");
+        }
+
         ticket.setStatus(request.getStatus());
         ticket.setUpdatedAt(LocalDateTime.now());
 
@@ -191,13 +269,11 @@ public class SupportTicketRestServiceImpl implements SupportTicketRestService {
             throw new IllegalArgumentException("Only tickets with Open status can be deleted");
         }
 
-        // TODO: Uncomment when role-based authorization is ready
-        /*
-        // Validate: only ticket owner or superadmin can delete
-        if (!"Superadmin".equalsIgnoreCase(userRole) && !ticket.getUserId().equals(userId)) {
+        // RBAC: Validate only ticket owner or superadmin can delete
+        UUID currentUserId = getCurrentUserId();
+        if (!isSuperadmin() && !ticket.getUserId().equals(currentUserId)) {
             throw new IllegalArgumentException("You are not authorized to delete this ticket");
         }
-        */
 
         ticketRepository.delete(ticket);
     }
@@ -211,6 +287,17 @@ public class SupportTicketRestServiceImpl implements SupportTicketRestService {
         // Validate: cannot add progress if ticket is closed
         if (ticket.getStatus() == 2) {
             throw new IllegalArgumentException("Cannot add progress to a closed ticket");
+        }
+
+        // RBAC: Only Superadmin or relevant vendor can add progress
+        String currentUserRole = getCurrentUserRole();
+        if (!isSuperadmin() && isVendorRole(currentUserRole)) {
+            String vendorServiceSource = mapRoleToServiceSource(currentUserRole);
+            if (!ticket.getExternalServiceSource().equalsIgnoreCase(vendorServiceSource)) {
+                throw new IllegalArgumentException("You are not authorized to add progress to this ticket");
+            }
+        } else if (!isSuperadmin() && !isVendorRole(currentUserRole)) {
+            throw new IllegalArgumentException("Only admin or vendors can add progress");
         }
 
         SupportProgress progress = SupportProgress.builder()
@@ -236,11 +323,25 @@ public class SupportTicketRestServiceImpl implements SupportTicketRestService {
     @Override
     @Transactional
     public void deleteProgress(UUID ticketId, UUID progressId, UUID userId) {
-        ticketRepository.findByTicketIdAndDeletedAtIsNull(ticketId)
+        SupportTicket ticket = ticketRepository.findByTicketIdAndDeletedAtIsNull(ticketId)
                 .orElseThrow(() -> new IllegalArgumentException("Support ticket not found with ID: " + ticketId));
 
-        SupportProgress progress = progressRepository.findByProgressIdAndUserIdAndDeletedAtIsNull(progressId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("Progress not found or you are not authorized to delete it"));
+        // Validate: cannot delete progress if ticket is closed
+        if (ticket.getStatus() == 2) {
+            throw new IllegalArgumentException("Cannot delete progress from a closed ticket");
+        }
+
+        // RBAC: User can only delete their own progress, or Superadmin can delete any
+        UUID currentUserId = getCurrentUserId();
+        SupportProgress progress;
+        
+        if (isSuperadmin()) {
+            progress = progressRepository.findById(progressId)
+                    .orElseThrow(() -> new IllegalArgumentException("Progress not found with ID: " + progressId));
+        } else {
+            progress = progressRepository.findByProgressIdAndUserIdAndDeletedAtIsNull(progressId, currentUserId)
+                    .orElseThrow(() -> new IllegalArgumentException("Progress not found or you are not authorized to delete it"));
+        }
 
         progressRepository.delete(progress);
     }
@@ -278,7 +379,7 @@ public class SupportTicketRestServiceImpl implements SupportTicketRestService {
     // Helper methods
     private void validateBookingExists(String serviceSource, String bookingId) {
         if ("Accommodation".equalsIgnoreCase(serviceSource)) {
-            if (!bookingRepository.existsById(bookingId)) {
+            if (!bookingRepository.existsById(UUID.fromString(bookingId))) {
                 throw new IllegalArgumentException("Accommodation booking not found with ID: " + bookingId);
             }
         }

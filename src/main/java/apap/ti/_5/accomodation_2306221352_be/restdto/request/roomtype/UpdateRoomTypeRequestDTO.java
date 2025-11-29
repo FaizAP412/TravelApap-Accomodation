@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import java.util.UUID;
 
 @AllArgsConstructor
 @NoArgsConstructor
@@ -12,8 +13,8 @@ import lombok.NoArgsConstructor;
 @Data
 public class UpdateRoomTypeRequestDTO {
 
-    @NotBlank(message = "Room type ID is required")
-    private String roomTypeID;
+    @NotNull(message = "Room type ID is required")
+    private UUID roomTypeID;
 
     @NotNull(message = "Capacity is required")
     @Min(value = 1, message = "Capacity must be at least 1")
@@ -22,7 +23,7 @@ public class UpdateRoomTypeRequestDTO {
 
     @NotNull(message = "Price is required")
     @Min(value = 1, message = "Price must be greater than 0")
-    private int price;
+    private long price;
 
     @NotBlank(message = "Room type description is required")
     @Size(min = 5, max = 500, message = "Description must be between 5 and 500 characters")

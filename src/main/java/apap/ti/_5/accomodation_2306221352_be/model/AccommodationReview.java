@@ -31,7 +31,7 @@ public class AccommodationReview {
     private UUID customerId;
 
     @Column(name = "property_id", nullable = false)
-    private String propertyId;
+    private UUID propertyId;
 
     @Column(name = "overall_rating", nullable = false)
     private double overallRating;

@@ -71,7 +71,7 @@ class PropertyRestServiceTest {
 
         // Initialize Property
         property = Property.builder()
-                .propertyID("APT-1234-001")
+                .propertyID(UUID.randomUUID())
                 .propertyName("Test Apartment")
                 .type(3)
                 .address("Jl. Test No. 123")
@@ -88,7 +88,7 @@ class PropertyRestServiceTest {
 
         // Initialize RoomType
         roomType = RoomType.builder()
-                .roomTypeID("001-Deluxe-1")
+                .roomTypeID(UUID.randomUUID())
                 .name("Deluxe")
                 .price(500000)
                 .capacity(2)
@@ -101,7 +101,7 @@ class PropertyRestServiceTest {
 
         // Initialize Room
         room = Room.builder()
-                .roomID("APT-1234-001-101")
+                .roomID(UUID.randomUUID())
                 .roomNumber("101")
                 .activeRoom(1)
                 .availabilityStatus(1)
@@ -170,65 +170,67 @@ class PropertyRestServiceTest {
     @DisplayName("Should retrieve property by ID successfully")
     void testGetPropertyByID_Success() {
         // Arrange
-        when(propertyRepository.findById("APT-1234-001")).thenReturn(Optional.of(property));
+        when(propertyRepository.findById(property.getPropertyID())).thenReturn(Optional.of(property));
 
         // Act
-        PropertyResponseDTO result = propertyService.getPropertyByID("APT-1234-001");
+        PropertyResponseDTO result = propertyService.getPropertyByID(property.getPropertyID());
 
         // Assert
         assertNotNull(result);
-        assertEquals("APT-1234-001", result.getPropertyID());
-        verify(propertyRepository, times(1)).findById("APT-1234-001");
+        assertEquals(property.getPropertyID(), result.getPropertyID());
+        verify(propertyRepository, times(1)).findById(property.getPropertyID());
     }
 
     @Test
     @DisplayName("Should return null when property not found by ID")
     void testGetPropertyByID_NotFound() {
         // Arrange
-        when(propertyRepository.findById("INVALID")).thenReturn(Optional.empty());
+        UUID invalidId = UUID.randomUUID();
+        when(propertyRepository.findById(invalidId)).thenReturn(Optional.empty());
 
         // Act
-        PropertyResponseDTO result = propertyService.getPropertyByID("INVALID");
+        PropertyResponseDTO result = propertyService.getPropertyByID(invalidId);
 
         // Assert
         assertNull(result);
-        verify(propertyRepository, times(1)).findById("INVALID");
+        verify(propertyRepository, times(1)).findById(invalidId);
     }
 
     @Test
     @DisplayName("Should retrieve property detail with bookings check successfully")
     void testGetPropertyDetailByID_Success() {
         // Arrange
-        when(propertyRepository.findById("APT-1234-001")).thenReturn(Optional.of(property));
-        when(bookingRepository.countOverlappingBookings(anyString(), any(), any())).thenReturn(0L);
+        when(propertyRepository.findById(property.getPropertyID())).thenReturn(Optional.of(property));
+        when(bookingRepository.countOverlappingBookings(any(UUID.class), any(), any())).thenReturn(0L);
 
         // Act
         PropertyResponseDTO result = propertyService.getPropertyDetailByID(
-                "APT-1234-001",
+                property.getPropertyID(),
                 LocalDate.of(2025, 12, 1),
                 LocalDate.of(2025, 12, 2)
         );
 
         // Assert
         assertNotNull(result);
-        assertEquals("APT-1234-001", result.getPropertyID());
+        assertEquals(property.getPropertyID(), result.getPropertyID());
         // Check availability logic
         assertEquals(1, result.getListRoomType().get(0).getRooms().get(0).getAvailabilityStatus());
-        verify(propertyRepository, times(1)).findById("APT-1234-001");
-        verify(bookingRepository, times(1)).countOverlappingBookings(anyString(), any(), any());
+        verify(propertyRepository, times(1)).findById(property.getPropertyID());
+        verify(bookingRepository, times(1)).countOverlappingBookings(any(UUID.class), any(), any());
     }
 
     @Test
     @DisplayName("Should throw exception when property detail not found")
     void testGetPropertyDetailByID_NotFound() {
         // Arrange
-        when(propertyRepository.findById("INVALID")).thenReturn(Optional.empty());
+        UUID invalidId = UUID.randomUUID();
+        when(propertyRepository.findById(invalidId)).thenReturn(Optional.empty());
 
         // Act & Assert
         assertThrows(IllegalArgumentException.class, () ->
-                propertyService.getPropertyDetailByID("INVALID", LocalDate.now(), LocalDate.now().plusDays(1))
+                propertyService.getPropertyDetailByID(invalidId, LocalDate.now(), LocalDate.now().plusDays(1))
         );
-        verify(propertyRepository, times(1)).findById("INVALID");
+        verify(propertyRepository, times(1)).findById(invalidId);
     }
 
     @Test
