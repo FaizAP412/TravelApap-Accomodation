@@ -11,7 +11,6 @@ import apap.ti._5.accomodation_2306221352_be.restdto.request.room.CreateRoomMain
 import apap.ti._5.accomodation_2306221352_be.restdto.request.roomtype.CreateRoomTypeRequestDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.request.roomtype.UpdateRoomTypeRequestDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.property.PropertyResponseDTO;
-import apap.ti._5.accomodation_2306221352_be.restdto.response.room.RoomResponseDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.roomtype.RoomTypeResponseDTO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -237,28 +236,29 @@ class PropertyRestServiceTest {
     @DisplayName("Should retrieve room type by ID successfully")
     void testGetRoomType_Success() {
         // Arrange
-        when(roomTypeRepository.findById("001-Deluxe-1")).thenReturn(Optional.of(roomType));
+        when(roomTypeRepository.findById(roomType.getRoomTypeID())).thenReturn(Optional.of(roomType));
 
         // Act
-        RoomTypeResponseDTO result = propertyService.getRoomType("001-Deluxe-1");
+        RoomTypeResponseDTO result = propertyService.getRoomType(roomType.getRoomTypeID());
 
         // Assert
         assertNotNull(result);
         assertEquals("Deluxe", result.getName());
-        verify(roomTypeRepository, times(1)).findById("001-Deluxe-1");
+        verify(roomTypeRepository, times(1)).findById(roomType.getRoomTypeID());
     }
 
     @Test
     @DisplayName("Should throw exception when room type not found by ID")
     void testGetRoomType_NotFound() {
         // Arrange
-        when(roomTypeRepository.findById("INVALID")).thenReturn(Optional.empty());
+        UUID invalidId = UUID.randomUUID();
+        when(roomTypeRepository.findById(invalidId)).thenReturn(Optional.empty());
 
         // Act & Assert
         assertThrows(IllegalArgumentException.class, () ->
-            propertyService.getRoomType("INVALID")
+            propertyService.getRoomType(invalidId)
         );
-        verify(roomTypeRepository, times(1)).findById("INVALID");
+        verify(roomTypeRepository, times(1)).findById(invalidId);
     }
 
 
@@ -336,7 +336,7 @@ class PropertyRestServiceTest {
     void testUpdateProperty_Success() {
         // Arrange
         updateRequest = new UpdatePropertyRequestDTO();
-        updateRequest.setPropertyID("APT-1234-001");
+        updateRequest.setPropertyID(property.getPropertyID());
         updateRequest.setPropertyName("Updated Apartment");
         updateRequest.setAddress("Jl. Updated");
         updateRequest.setDescription("Updated");
@@ -344,7 +344,7 @@ class PropertyRestServiceTest {
 
         Property updatedProperty = property.toBuilder().propertyName("Updated Apartment").build();
 
-        when(propertyRepository.findById("APT-1234-001")).thenReturn(Optional.of(property));
+        when(propertyRepository.findById(property.getPropertyID())).thenReturn(Optional.of(property));
         when(propertyRepository.save(any(Property.class))).thenReturn(updatedProperty);
 
         // Act
@@ -353,7 +353,7 @@ class PropertyRestServiceTest {
         // Assert
         assertNotNull(result);
         assertEquals("Updated Apartment", result.getPropertyName());
-        verify(propertyRepository, times(1)).findById("APT-1234-001");
+        verify(propertyRepository, times(1)).findById(property.getPropertyID());
         verify(propertyRepository, times(1)).save(any(Property.class));
         verify(roomTypeRepository, never()).save(any()); // No room types updated
     }
@@ -363,14 +363,14 @@ class PropertyRestServiceTest {
     void testUpdateProperty_WithRoomTypeUpdate_Success() {
         // Arrange
         UpdateRoomTypeRequestDTO roomTypeUpdate = new UpdateRoomTypeRequestDTO();
-        roomTypeUpdate.setRoomTypeID("001-Deluxe-1");
+        roomTypeUpdate.setRoomTypeID(roomType.getRoomTypeID());
         roomTypeUpdate.setCapacity(3);
         roomTypeUpdate.setPrice(600000);
         roomTypeUpdate.setDescription("Updated description");
         roomTypeUpdate.setFacility("AC, TV, WiFi, Mini Bar");
 
         updateRequest = new UpdatePropertyRequestDTO();
-        updateRequest.setPropertyID("APT-1234-001");
+        updateRequest.setPropertyID(property.getPropertyID());
         updateRequest.setPropertyName("Updated Apartment");
         updateRequest.setAddress("Jl. Updated");
         updateRequest.setDescription("Updated");
@@ -379,9 +379,9 @@ class PropertyRestServiceTest {
         Property updatedProperty = property.toBuilder().propertyName("Updated Apartment").build();
         RoomType updatedRoomType = roomType.toBuilder().capacity(3).price(600000).build();
 
-        when(propertyRepository.findById("APT-1234-001")).thenReturn(Optional.of(property));
+        when(propertyRepository.findById(property.getPropertyID())).thenReturn(Optional.of(property));
         when(propertyRepository.save(any(Property.class))).thenReturn(updatedProperty);
-        when(roomTypeRepository.findById("001-Deluxe-1")).thenReturn(Optional.of(roomType));
+        when(roomTypeRepository.findById(roomType.getRoomTypeID())).thenReturn(Optional.of(roomType));
         when(roomTypeRepository.save(any(RoomType.class))).thenReturn(updatedRoomType);
 
         // Act
@@ -390,9 +390,9 @@ class PropertyRestServiceTest {
         // Assert
         assertNotNull(result);
         assertEquals("Updated Apartment", result.getPropertyName());
-        verify(propertyRepository, times(1)).findById("APT-1234-001");
+        verify(propertyRepository, times(1)).findById(property.getPropertyID());
         verify(propertyRepository, times(1)).save(any(Property.class));
-        verify(roomTypeRepository, times(1)).findById("001-Deluxe-1");
+        verify(roomTypeRepository, times(1)).findById(roomType.getRoomTypeID());
         verify(roomTypeRepository, times(1)).save(any(RoomType.class));
     }
 
@@ -401,31 +401,33 @@ class PropertyRestServiceTest {
     @DisplayName("Should throw exception when updating non-existent property")
     void testUpdateProperty_PropertyNotFound() {
         // Arrange
+        UUID invalidId = UUID.randomUUID();
         updateRequest = new UpdatePropertyRequestDTO();
-        updateRequest.setPropertyID("INVALID");
+        updateRequest.setPropertyID(invalidId);
 
-        when(propertyRepository.findById("INVALID")).thenReturn(Optional.empty());
+        when(propertyRepository.findById(invalidId)).thenReturn(Optional.empty());
 
         // Act & Assert
         assertThrows(IllegalArgumentException.class, () ->
                 propertyService.updateProperty(updateRequest)
         );
-        verify(propertyRepository, times(1)).findById("INVALID");
+        verify(propertyRepository, times(1)).findById(invalidId);
     }
 
     @Test
     @DisplayName("Should throw exception when updating non-existent room type")
     void testUpdateProperty_RoomTypeNotFound() {
         // Arrange
+        UUID invalidRoomTypeId = UUID.randomUUID();
         UpdateRoomTypeRequestDTO roomTypeUpdate = new UpdateRoomTypeRequestDTO();
-        roomTypeUpdate.setRoomTypeID("INVALID-ROOMTYPE");
+        roomTypeUpdate.setRoomTypeID(invalidRoomTypeId);
 
         updateRequest = new UpdatePropertyRequestDTO();
-        updateRequest.setPropertyID("APT-1234-001");
+        updateRequest.setPropertyID(property.getPropertyID());
         updateRequest.setRoomTypes(Collections.singletonList(roomTypeUpdate));
 
-        when(propertyRepository.findById("APT-1234-001")).thenReturn(Optional.of(property));
-        when(roomTypeRepository.findById("INVALID-ROOMTYPE")).thenReturn(Optional.empty());
+        when(propertyRepository.findById(property.getPropertyID())).thenReturn(Optional.of(property));
+        when(roomTypeRepository.findById(invalidRoomTypeId)).thenReturn(Optional.empty());
 
         // Act & Assert
         assertThrows(IllegalArgumentException.class, () ->
@@ -433,9 +435,9 @@ class PropertyRestServiceTest {
         );
 
         // Assert
-        verify(propertyRepository, times(1)).findById("APT-1234-001");
+        verify(propertyRepository, times(1)).findById(property.getPropertyID());
         verify(propertyRepository, times(1)).save(any(Property.class)); // Property update happens first
-        verify(roomTypeRepository, times(1)).findById("INVALID-ROOMTYPE");
+        verify(roomTypeRepository, times(1)).findById(invalidRoomTypeId);
         verify(roomTypeRepository, never()).save(any(RoomType.class));
     }
 
@@ -443,20 +445,20 @@ class PropertyRestServiceTest {
     @DisplayName("Should delete property successfully when no active bookings")
     void testDeletePropertyByID_Success() {
         // Arrange
-        when(propertyRepository.findById("APT-1234-001")).thenReturn(Optional.of(property));
-        when(bookingRepository.countActiveBookings(eq("APT-1234-001"), any(LocalDateTime.class))).thenReturn(0L);
+        when(propertyRepository.findById(property.getPropertyID())).thenReturn(Optional.of(property));
+        when(bookingRepository.countActiveBookings(eq(property.getPropertyID()), any(LocalDateTime.class))).thenReturn(0L);
         when(propertyRepository.save(any(Property.class))).thenReturn(property);
         when(roomRepository.save(any(Room.class))).thenReturn(room);
 
         // Act
-        boolean result = propertyService.deletePropertyByID("APT-1234-001");
+        boolean result = propertyService.deletePropertyByID(property.getPropertyID());
 
         // Assert
         assertTrue(result);
         assertEquals(0, property.getActiveStatus()); // Check status is set to 0
         assertEquals(0, room.getActiveRoom()); // Check room status is set to 0
-        verify(propertyRepository, times(1)).findById("APT-1234-001");
-        verify(bookingRepository, times(1)).countActiveBookings(eq("APT-1234-001"), any(LocalDateTime.class));
+        verify(propertyRepository, times(1)).findById(property.getPropertyID());
+        verify(bookingRepository, times(1)).countActiveBookings(eq(property.getPropertyID()), any(LocalDateTime.class));
         verify(propertyRepository, times(1)).save(property);
         verify(roomRepository, times(1)).save(room); // 1 room in setup
     }
@@ -465,32 +467,33 @@ class PropertyRestServiceTest {
     @DisplayName("Should return false when deleting non-existent property")
     void testDeletePropertyByID_NotFound() {
         // Arrange
-        when(propertyRepository.findById("INVALID")).thenReturn(Optional.empty());
+        UUID invalidId = UUID.randomUUID();
+        when(propertyRepository.findById(invalidId)).thenReturn(Optional.empty());
 
         // Act
-        boolean result = propertyService.deletePropertyByID("INVALID");
+        boolean result = propertyService.deletePropertyByID(invalidId);
 
         // Assert
         assertFalse(result);
-        verify(propertyRepository, times(1)).findById("INVALID");
-        verify(bookingRepository, never()).countActiveBookings(anyString(), any());
+        verify(propertyRepository, times(1)).findById(invalidId);
+        verify(bookingRepository, never()).countActiveBookings(any(UUID.class), any());
     }
 
     @Test
     @DisplayName("Should return false when property has active bookings")
     void testDeletePropertyByID_HasActiveBookings() {
         // Arrange
-        when(propertyRepository.findById("APT-1234-001")).thenReturn(Optional.of(property));
-        when(bookingRepository.countActiveBookings(eq("APT-1234-001"), any(LocalDateTime.class))).thenReturn(1L);
+        when(propertyRepository.findById(property.getPropertyID())).thenReturn(Optional.of(property));
+        when(bookingRepository.countActiveBookings(eq(property.getPropertyID()), any(LocalDateTime.class))).thenReturn(1L);
 
         // Act
-        boolean result = propertyService.deletePropertyByID("APT-1234-001");
+        boolean result = propertyService.deletePropertyByID(property.getPropertyID());
 
         // Assert
         assertFalse(result);
         assertEquals(1, property.getActiveStatus()); // Status remains 1
-        verify(propertyRepository, times(1)).findById("APT-1234-001");
-        verify(bookingRepository, times(1)).countActiveBookings(eq("APT-1234-001"), any(LocalDateTime.class));
+        verify(propertyRepository, times(1)).findById(property.getPropertyID());
+        verify(bookingRepository, times(1)).countActiveBookings(eq(property.getPropertyID()), any(LocalDateTime.class));
         verify(propertyRepository, never()).save(any());
     }
 
@@ -499,15 +502,15 @@ class PropertyRestServiceTest {
     void testDeletePropertyByID_AlreadyInactive() {
         // Arrange
         property.setActiveStatus(0);
-        when(propertyRepository.findById("APT-1234-001")).thenReturn(Optional.of(property));
+        when(propertyRepository.findById(property.getPropertyID())).thenReturn(Optional.of(property));
 
         // Act
-        boolean result = propertyService.deletePropertyByID("APT-1234-001");
+        boolean result = propertyService.deletePropertyByID(property.getPropertyID());
 
         // Assert
         assertFalse(result);
-        verify(propertyRepository, times(1)).findById("APT-1234-001");
-        verify(bookingRepository, never()).countActiveBookings(anyString(), any());
+        verify(propertyRepository, times(1)).findById(property.getPropertyID());
+        verify(bookingRepository, never()).countActiveBookings(any(UUID.class), any());
     }
 
 
@@ -527,33 +530,33 @@ class PropertyRestServiceTest {
         roomTypeRequests.add(roomTypeReq);
 
         RoomType savedRoomType = RoomType.builder()
-                .roomTypeID("001-Standard-2")
+                .roomTypeID(UUID.randomUUID())
                 .name("Standard")
                 .floor(2)
                 .property(property)
                 .build();
 
         Room savedRoom = Room.builder()
-                .roomID("APT-1234-001-201")
+                .roomID(UUID.randomUUID())
                 .roomNumber("201")
                 .roomType(savedRoomType)
                 .build();
 
-        when(propertyRepository.findById("APT-1234-001")).thenReturn(Optional.of(property));
+        when(propertyRepository.findById(property.getPropertyID())).thenReturn(Optional.of(property));
         when(propertyRepository.count()).thenReturn(1L); // For roomTypeID generation
         when(roomTypeRepository.save(any(RoomType.class))).thenReturn(savedRoomType);
         when(roomRepository.save(any(Room.class))).thenReturn(savedRoom);
         when(propertyRepository.save(any(Property.class))).thenReturn(property);
 
         // Act
-        List<RoomTypeResponseDTO> result = propertyService.createNewRoomType("APT-1234-001", roomTypeRequests);
+        List<RoomTypeResponseDTO> result = propertyService.createNewRoomType(property.getPropertyID(), roomTypeRequests);
 
         // Assert
         assertNotNull(result);
         assertEquals(1, result.size());
         assertEquals("Standard", result.get(0).getName());
         assertEquals(2, result.get(0).getFloor());
-        verify(propertyRepository, times(1)).findById("APT-1234-001");
+        verify(propertyRepository, times(1)).findById(property.getPropertyID());
         verify(propertyRepository, times(1)).count();
         verify(roomTypeRepository, times(2)).save(any(RoomType.class)); // 1 for create, 1 for linking rooms
         verify(roomRepository, times(3)).save(any()); // 3 rooms created
@@ -579,14 +582,14 @@ class PropertyRestServiceTest {
         roomTypeRequests.add(roomTypeReq2);
 
         // Mocks for RoomType 1
-        RoomType savedRoomType1 = RoomType.builder().roomTypeID("001-Standard-2").name("Standard").floor(2).property(property).build();
-        Room room1 = Room.builder().roomID("APT-1234-001-201").roomType(savedRoomType1).build();
+        RoomType savedRoomType1 = RoomType.builder().roomTypeID(UUID.randomUUID()).name("Standard").floor(2).property(property).build();
+        Room room1 = Room.builder().roomID(UUID.randomUUID()).roomType(savedRoomType1).build();
         
         // Mocks for RoomType 2
-        RoomType savedRoomType2 = RoomType.builder().roomTypeID("001-Premium-3").name("Premium").floor(3).property(property).build();
-        Room room2 = Room.builder().roomID("APT-1234-001-301").roomType(savedRoomType2).build();
+        RoomType savedRoomType2 = RoomType.builder().roomTypeID(UUID.randomUUID()).name("Premium").floor(3).property(property).build();
+        Room room2 = Room.builder().roomID(UUID.randomUUID()).roomType(savedRoomType2).build();
 
-        when(propertyRepository.findById("APT-1234-001")).thenReturn(Optional.of(property));
+        when(propertyRepository.findById(property.getPropertyID())).thenReturn(Optional.of(property));
         when(propertyRepository.count()).thenReturn(1L); // Called twice, returns 1L each time
         
         // Mock save order
@@ -597,12 +600,12 @@ class PropertyRestServiceTest {
         when(propertyRepository.save(any(Property.class))).thenReturn(property);
 
         // Act
-        List<RoomTypeResponseDTO> result = propertyService.createNewRoomType("APT-1234-001", roomTypeRequests);
+        List<RoomTypeResponseDTO> result = propertyService.createNewRoomType(property.getPropertyID(), roomTypeRequests);
 
         // Assert
         assertNotNull(result);
         assertEquals(2, result.size());
-        verify(propertyRepository, times(1)).findById("APT-1234-001");
+        verify(propertyRepository, times(1)).findById(property.getPropertyID());
         verify(propertyRepository, times(2)).count(); // Called once per new room type
         verify(roomTypeRepository, times(4)).save(any()); // 2 saves (create + update) per room type
         verify(roomRepository, times(4)).save(any()); // 2 rooms for each type
@@ -614,14 +617,15 @@ class PropertyRestServiceTest {
     @DisplayName("Should throw exception when creating room type for non-existent property")
     void testCreateNewRoomType_PropertyNotFound() {
         // Arrange
+        UUID invalidId = UUID.randomUUID();
         List<CreateRoomTypeRequestDTO> roomTypeRequests = new ArrayList<>();
-        when(propertyRepository.findById("INVALID")).thenReturn(Optional.empty());
+        when(propertyRepository.findById(invalidId)).thenReturn(Optional.empty());
 
         // Act & Assert
         assertThrows(IllegalArgumentException.class, () ->
-                propertyService.createNewRoomType("INVALID", roomTypeRequests)
+                propertyService.createNewRoomType(invalidId, roomTypeRequests)
         );
-        verify(propertyRepository, times(1)).findById("INVALID");
+        verify(propertyRepository, times(1)).findById(invalidId);
     }
 
     @Test
@@ -630,13 +634,13 @@ class PropertyRestServiceTest {
         // Arrange
         property.setActiveStatus(0);
         List<CreateRoomTypeRequestDTO> roomTypeRequests = new ArrayList<>();
-        when(propertyRepository.findById("APT-1234-001")).thenReturn(Optional.of(property));
+        when(propertyRepository.findById(property.getPropertyID())).thenReturn(Optional.of(property));
 
         // Act & Assert
         assertThrows(IllegalArgumentException.class, () ->
-                propertyService.createNewRoomType("APT-1234-001", roomTypeRequests)
+                propertyService.createNewRoomType(property.getPropertyID(), roomTypeRequests)
         );
-        verify(propertyRepository, times(1)).findById("APT-1234-001");
+        verify(propertyRepository, times(1)).findById(property.getPropertyID());
     }
 
     @Test
@@ -654,13 +658,13 @@ class PropertyRestServiceTest {
         roomTypeReq2.setFloor(2);
         roomTypeRequests.add(roomTypeReq2);
 
-        when(propertyRepository.findById("APT-1234-001")).thenReturn(Optional.of(property));
+        when(propertyRepository.findById(property.getPropertyID())).thenReturn(Optional.of(property));
 
         // Act & Assert
         assertThrows(IllegalArgumentException.class, () ->
-                propertyService.createNewRoomType("APT-1234-001", roomTypeRequests)
+                propertyService.createNewRoomType(property.getPropertyID(), roomTypeRequests)
         );
-        verify(propertyRepository, times(1)).findById("APT-1234-001");
+        verify(propertyRepository, times(1)).findById(property.getPropertyID());
     }
 
     @Test
@@ -673,89 +677,29 @@ class PropertyRestServiceTest {
         roomTypeReq.setFloor(1);      // Already exists in setUp
         roomTypeRequests.add(roomTypeReq);
 
-        when(propertyRepository.findById("APT-1234-001")).thenReturn(Optional.of(property));
+        when(propertyRepository.findById(property.getPropertyID())).thenReturn(Optional.of(property));
 
         // Act & Assert
         assertThrows(IllegalArgumentException.class, () ->
-                propertyService.createNewRoomType("APT-1234-001", roomTypeRequests)
+                propertyService.createNewRoomType(property.getPropertyID(), roomTypeRequests)
         );
-        verify(propertyRepository, times(1)).findById("APT-1234-001");
+        verify(propertyRepository, times(1)).findById(property.getPropertyID());
     }
-
-
-    // @Test
-    // @DisplayName("Should create room maintenance successfully")
-    // void testCreateRoomMaintenance_Success() {
-    //     // Arrange
-    //     maintenanceRequest = new CreateRoomMaintenanceRequestDTO();
-    //     maintenanceRequest.setRoomID("APT-1234-001-101");
-    //     maintenanceRequest.setMaintenanceStart(LocalDateTime.of(2025, 12, 5, 10, 0));
-    //     maintenanceRequest.setMaintenanceEnd(LocalDateTime.of(2025, 12, 6, 10, 0));
-
-    //     Room updatedRoom = room.toBuilder().availabilityStatus(0).build();
-
-    //     when(roomRepository.findById("APT-1234-001-101")).thenReturn(Optional.of(room));
-    //     when(roomRepository.countOverlappingBookingsForRoom(anyString(), any(), any())).thenReturn(0L);
-    //     when(roomRepository.save(any(Room.class))).thenReturn(updatedRoom);
-
-    //     // Act
-    //     RoomResponseDTO result = propertyService.createRoomMaintenance(maintenanceRequest);
-
-    //     // Assert
-    //     assertNotNull(result);
-    //     assertEquals(0, result.getAvailabilityStatus()); // Status set to unavailable
-    //     verify(roomRepository, times(1)).findById("APT-1234-001-101");
-    //     verify(roomRepository, times(1)).countOverlappingBookingsForRoom(anyString(), any(), any());
-    //     verify(roomRepository, times(1)).save(any(Room.class));
-    // }
-
-    // @Test
-    // @DisplayName("Should create room maintenance and replace future maintenance")
-    // void testCreateRoomMaintenance_ReplaceFutureMaintenance() {
-    //     // Arrange
-    //     // Set an existing future maintenance
-    //     room.setMaintenanceStart(LocalDateTime.now().plusDays(10));
-    //     room.setMaintenanceEnd(LocalDateTime.now().plusDays(11));
-
-    //     maintenanceRequest = new CreateRoomMaintenanceRequestDTO();
-    //     maintenanceRequest.setRoomID("APT-1234-001-101");
-    //     maintenanceRequest.setMaintenanceStart(LocalDateTime.of(2025, 12, 5, 10, 0));
-    //     maintenanceRequest.setMaintenanceEnd(LocalDateTime.of(2025, 12, 6, 10, 0));
-
-    //     Room updatedRoom = room.toBuilder()
-    //         .maintenanceStart(maintenanceRequest.getMaintenanceStart())
-    //         .maintenanceEnd(maintenanceRequest.getMaintenanceEnd())
-    //         .availabilityStatus(0)
-    //         .build();
-
-    //     when(roomRepository.findById("APT-1234-001-101")).thenReturn(Optional.of(room));
-    //     when(roomRepository.countOverlappingBookingsForRoom(anyString(), any(), any())).thenReturn(0L);
-    //     when(roomRepository.save(any(Room.class))).thenReturn(updatedRoom);
-
-    //     // Act
-    //     RoomResponseDTO result = propertyService.createRoomMaintenance(maintenanceRequest);
-
-    //     // Assert
-    //     assertNotNull(result);
-    //     assertEquals(0, result.getAvailabilityStatus());
-    //     assertEquals(maintenanceRequest.getMaintenanceStart(), updatedRoom.getMaintenanceStart());
-    //     verify(roomRepository, times(1)).findById("APT-1234-001-101");
-    //     verify(roomRepository, times(1)).save(any(Room.class));
-    // }
 
 
     @Test
     @DisplayName("Should throw exception when room not found for maintenance")
     void testCreateRoomMaintenance_RoomNotFound() {
         // Arrange
-        maintenanceRequest.setRoomID("INVALID");
-        when(roomRepository.findById("INVALID")).thenReturn(Optional.empty());
+        UUID invalidId = UUID.randomUUID();
+        maintenanceRequest.setRoomID(invalidId);
+        when(roomRepository.findById(invalidId)).thenReturn(Optional.empty());
 
         // Act & Assert
         assertThrows(IllegalArgumentException.class, () ->
                 propertyService.createRoomMaintenance(maintenanceRequest)
         );
-        verify(roomRepository, times(1)).findById("INVALID");
+        verify(roomRepository, times(1)).findById(invalidId);
     }
 
     @Test
@@ -763,51 +707,50 @@ class PropertyRestServiceTest {
     void testCreateRoomMaintenance_RoomInactive() {
         // Arrange
         room.setActiveRoom(0); // Set room to inactive
-        maintenanceRequest.setRoomID("APT-1234-001-101");
-        when(roomRepository.findById("APT-1234-001-101")).thenReturn(Optional.of(room));
+        maintenanceRequest.setRoomID(room.getRoomID());
+        when(roomRepository.findById(room.getRoomID())).thenReturn(Optional.of(room));
 
         // Act & Assert
         assertThrows(IllegalArgumentException.class, () ->
                 propertyService.createRoomMaintenance(maintenanceRequest)
         );
-        verify(roomRepository, times(1)).findById("APT-1234-001-101");
+        verify(roomRepository, times(1)).findById(room.getRoomID());
     }
 
     @Test
     @DisplayName("Should throw exception when maintenance end date is before start date")
     void testCreateRoomMaintenance_EndDateBeforeStartDate() {
         // Arrange
-        maintenanceRequest.setRoomID("APT-1234-001-101");
+        maintenanceRequest.setRoomID(room.getRoomID());
         maintenanceRequest.setMaintenanceStart(LocalDateTime.of(2025, 12, 6, 10, 0));
         maintenanceRequest.setMaintenanceEnd(LocalDateTime.of(2025, 12, 5, 10, 0)); // End before start
 
-        when(roomRepository.findById("APT-1234-001-101")).thenReturn(Optional.of(room));
+        when(roomRepository.findById(room.getRoomID())).thenReturn(Optional.of(room));
 
         // Act & Assert
         assertThrows(IllegalArgumentException.class, () ->
                 propertyService.createRoomMaintenance(maintenanceRequest)
         );
-        verify(roomRepository, times(1)).findById("APT-1234-001-101");
+        verify(roomRepository, times(1)).findById(room.getRoomID());
     }
-
 
     @Test
     @DisplayName("Should throw exception when maintenance period conflicts with bookings")
     void testCreateRoomMaintenance_ConflictingBooking() {
         // Arrange
-        maintenanceRequest.setRoomID("APT-1234-001-101");
+        maintenanceRequest.setRoomID(room.getRoomID());
         maintenanceRequest.setMaintenanceStart(LocalDateTime.of(2025, 12, 5, 10, 0));
         maintenanceRequest.setMaintenanceEnd(LocalDateTime.of(2025, 12, 6, 10, 0));
 
-        when(roomRepository.findById("APT-1234-001-101")).thenReturn(Optional.of(room));
-        when(roomRepository.countOverlappingBookingsForRoom(anyString(), any(), any())).thenReturn(1L);
+        when(roomRepository.findById(room.getRoomID())).thenReturn(Optional.of(room));
+        when(roomRepository.countOverlappingBookingsForRoom(any(UUID.class), any(), any())).thenReturn(1L);
 
         // Act & Assert
         assertThrows(IllegalArgumentException.class, () ->
                 propertyService.createRoomMaintenance(maintenanceRequest)
         );
-        verify(roomRepository, times(1)).findById("APT-1234-001-101");
-        verify(roomRepository, times(1)).countOverlappingBookingsForRoom(anyString(), any(), any());
+        verify(roomRepository, times(1)).findById(room.getRoomID());
+        verify(roomRepository, times(1)).countOverlappingBookingsForRoom(any(UUID.class), any(), any());
     }
 
     @Test
