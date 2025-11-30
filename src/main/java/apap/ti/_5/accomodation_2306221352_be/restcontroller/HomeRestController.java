@@ -1,7 +1,9 @@
 package apap.ti._5.accomodation_2306221352_be.restcontroller;
 
 import apap.ti._5.accomodation_2306221352_be.restservice.PropertyRestServiceImpl;
+import apap.ti._5.accomodation_2306221352_be.restservice.AccommodationBookingRestService;
 import apap.ti._5.accomodation_2306221352_be.restservice.AccommodationBookingRestServiceImpl;
+import apap.ti._5.accomodation_2306221352_be.restservice.PropertyRestService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,8 +18,8 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class HomeRestController {
 
-    private final PropertyRestServiceImpl propertyService;
-    private final AccommodationBookingRestServiceImpl bookingService;
+    private final PropertyRestService propertyService;
+    private final AccommodationBookingRestService bookingService;
 
     @GetMapping("/dashboard-stats")
     public ResponseEntity<Map<String, Object>> getDashboardStats() {

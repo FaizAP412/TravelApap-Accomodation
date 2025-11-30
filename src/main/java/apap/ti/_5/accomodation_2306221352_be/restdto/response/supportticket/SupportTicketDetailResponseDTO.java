@@ -1,6 +1,7 @@
 package apap.ti._5.accomodation_2306221352_be.restdto.response.supportticket;
 
 import apap.ti._5.accomodation_2306221352_be.restdto.response.accomodationbooking.AccommodationBookingResponseDTO;
+import apap.ti._5.accomodation_2306221352_be.restdto.external.RentalBookingDTO;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -29,7 +30,10 @@ public class SupportTicketDetailResponseDTO {
     private LocalDateTime updatedAt;
     
     // Related booking info
-    private AccommodationBookingResponseDTO bookingInfo;
+    private AccommodationBookingResponseDTO accommodationBookingInfo;
+    private RentalBookingDTO rentalBookingInfo;
+    private apap.ti._5.accomodation_2306221352_be.restdto.external.TourPackageDTO tourPackageInfo;
+    private apap.ti._5.accomodation_2306221352_be.restdto.external.FlightBookingDTO flightBookingInfo;
     private String bookingInfoMessage;
     
     // Messages and progress

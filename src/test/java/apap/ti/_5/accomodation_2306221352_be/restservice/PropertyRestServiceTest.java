@@ -287,13 +287,51 @@ class PropertyRestServiceTest {
         roomTypes.add(roomTypeReq);
         createRequest.setRoomTypes(roomTypes);
 
-        // Mock ID generation
-        when(propertyRepository.count()).thenReturn(0L).thenReturn(1L); 
+        // Create a saved property without circular references
+        Property savedProperty = Property.builder()
+                .propertyID(UUID.randomUUID())
+                .propertyName("New Apartment")
+                .type(3)
+                .address("Jl. New No. 456")
+                .province(31)
+                .description("New property")
+                .totalRoom(5)
+                .activeStatus(1)
+                .income(0)
+                .ownerName("Owner")
+                .ownerID(ownerId)
+                .createdAt(fixedTime)
+                .updatedAt(fixedTime)
+                .listRoomType(new ArrayList<>())
+                .build();
+
+        // Create a saved room type with empty listRoom to avoid NPE in convertRoomTypeToDTO
+        RoomType savedRoomType = RoomType.builder()
+                .roomTypeID(UUID.randomUUID())
+                .name("Deluxe")
+                .price(500000)
+                .capacity(2)
+                .facility("AC, TV")
+                .floor(1)
+                .property(savedProperty)
+                .listRoom(new ArrayList<>())
+                .createdAt(fixedTime)
+                .updatedAt(fixedTime)
+                .build();
+
+        Room savedRoom = Room.builder()
+                .roomID(UUID.randomUUID())
+                .roomNumber("101")
+                .activeRoom(1)
+                .availabilityStatus(1)
+                .createdAt(fixedTime)
+                .updatedAt(fixedTime)
+                .build();
         
         // Mock saving process
-        when(propertyRepository.save(any(Property.class))).thenReturn(property);
-        when(roomTypeRepository.save(any(RoomType.class))).thenReturn(roomType);
-        when(roomRepository.save(any(Room.class))).thenReturn(room);
+        when(propertyRepository.save(any(Property.class))).thenReturn(savedProperty);
+        when(roomTypeRepository.save(any(RoomType.class))).thenReturn(savedRoomType);
+        when(roomRepository.save(any(Room.class))).thenReturn(savedRoom);
 
         // Act
         PropertyResponseDTO result = propertyService.createProperty(createRequest);
@@ -303,7 +341,6 @@ class PropertyRestServiceTest {
         verify(propertyRepository, times(2)).save(any(Property.class)); // Once for property, once for property with room types linked
         verify(roomTypeRepository, times(2)).save(any(RoomType.class)); // Once for roomtype, once for roomtype with rooms linked
         verify(roomRepository, times(5)).save(any(Room.class)); // 5 rooms created
-        verify(propertyRepository, times(2)).count(); // Called for ID generation
     }
 
     @Test
@@ -529,21 +566,26 @@ class PropertyRestServiceTest {
         roomTypeReq.setFacility("AC, Fan");
         roomTypeRequests.add(roomTypeReq);
 
+        // Create a separate property instance for savedRoomType to avoid circular reference
+        Property propertyForRoomType = Property.builder()
+                .propertyID(property.getPropertyID())
+                .propertyName(property.getPropertyName())
+                .build();
+
         RoomType savedRoomType = RoomType.builder()
                 .roomTypeID(UUID.randomUUID())
                 .name("Standard")
                 .floor(2)
-                .property(property)
+                .property(propertyForRoomType)
+                .listRoom(new ArrayList<>()) // Initialize empty list to avoid NPE
                 .build();
 
         Room savedRoom = Room.builder()
                 .roomID(UUID.randomUUID())
                 .roomNumber("201")
-                .roomType(savedRoomType)
                 .build();
 
         when(propertyRepository.findById(property.getPropertyID())).thenReturn(Optional.of(property));
-        when(propertyRepository.count()).thenReturn(1L); // For roomTypeID generation
         when(roomTypeRepository.save(any(RoomType.class))).thenReturn(savedRoomType);
         when(roomRepository.save(any(Room.class))).thenReturn(savedRoom);
         when(propertyRepository.save(any(Property.class))).thenReturn(property);
@@ -557,7 +599,6 @@ class PropertyRestServiceTest {
         assertEquals("Standard", result.get(0).getName());
         assertEquals(2, result.get(0).getFloor());
         verify(propertyRepository, times(1)).findById(property.getPropertyID());
-        verify(propertyRepository, times(1)).count();
         verify(roomTypeRepository, times(2)).save(any(RoomType.class)); // 1 for create, 1 for linking rooms
         verify(roomRepository, times(3)).save(any()); // 3 rooms created
         verify(propertyRepository, times(1)).save(any()); // Save property with updated total rooms
@@ -581,16 +622,33 @@ class PropertyRestServiceTest {
         roomTypeReq2.setQuantityRooms(2);
         roomTypeRequests.add(roomTypeReq2);
 
-        // Mocks for RoomType 1
-        RoomType savedRoomType1 = RoomType.builder().roomTypeID(UUID.randomUUID()).name("Standard").floor(2).property(property).build();
-        Room room1 = Room.builder().roomID(UUID.randomUUID()).roomType(savedRoomType1).build();
+        // Create a separate property instance to avoid circular reference
+        Property propertyForRoomType = Property.builder()
+                .propertyID(property.getPropertyID())
+                .propertyName(property.getPropertyName())
+                .build();
+
+        // Mocks for RoomType 1 - with empty listRoom to avoid NPE
+        RoomType savedRoomType1 = RoomType.builder()
+                .roomTypeID(UUID.randomUUID())
+                .name("Standard")
+                .floor(2)
+                .property(propertyForRoomType)
+                .listRoom(new ArrayList<>())
+                .build();
+        Room room1 = Room.builder().roomID(UUID.randomUUID()).build();
         
-        // Mocks for RoomType 2
-        RoomType savedRoomType2 = RoomType.builder().roomTypeID(UUID.randomUUID()).name("Premium").floor(3).property(property).build();
-        Room room2 = Room.builder().roomID(UUID.randomUUID()).roomType(savedRoomType2).build();
+        // Mocks for RoomType 2 - with empty listRoom to avoid NPE
+        RoomType savedRoomType2 = RoomType.builder()
+                .roomTypeID(UUID.randomUUID())
+                .name("Premium")
+                .floor(3)
+                .property(propertyForRoomType)
+                .listRoom(new ArrayList<>())
+                .build();
+        Room room2 = Room.builder().roomID(UUID.randomUUID()).build();
 
         when(propertyRepository.findById(property.getPropertyID())).thenReturn(Optional.of(property));
-        when(propertyRepository.count()).thenReturn(1L); // Called twice, returns 1L each time
         
         // Mock save order
         when(roomTypeRepository.save(any(RoomType.class))).thenReturn(savedRoomType1).thenReturn(savedRoomType1) // First save, then update with rooms
@@ -606,7 +664,6 @@ class PropertyRestServiceTest {
         assertNotNull(result);
         assertEquals(2, result.size());
         verify(propertyRepository, times(1)).findById(property.getPropertyID());
-        verify(propertyRepository, times(2)).count(); // Called once per new room type
         verify(roomTypeRepository, times(4)).save(any()); // 2 saves (create + update) per room type
         verify(roomRepository, times(4)).save(any()); // 2 rooms for each type
         verify(propertyRepository, times(2)).save(any()); // Save property after each room type

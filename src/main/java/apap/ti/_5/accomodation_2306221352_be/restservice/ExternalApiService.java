@@ -2,6 +2,9 @@ package apap.ti._5.accomodation_2306221352_be.restservice;
 
 import apap.ti._5.accomodation_2306221352_be.restdto.response.BaseResponseDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.external.UserProfileDTO;
+import apap.ti._5.accomodation_2306221352_be.restdto.external.RentalBookingDTO;
+import apap.ti._5.accomodation_2306221352_be.restdto.external.TourPackageDTO;
+import apap.ti._5.accomodation_2306221352_be.restdto.external.FlightBookingDTO;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -24,7 +27,13 @@ public class ExternalApiService {
     private RestTemplate restTemplate;
 
     @Value("${external.rental-app-url}") // Pastikan ini ada di application.properties
-    private String profileServiceUrl;
+    private String rentalAppUrl;
+
+    @Value("${external.tour-app-url}") // URL untuk tour-app
+    private String tourAppUrl;
+
+    @Value("${external.flight-app-url}") // URL untuk flight-app
+    private String flightAppUrl;
 
     private HttpHeaders createHeaders() {
         HttpHeaders headers = new HttpHeaders();
@@ -44,7 +53,7 @@ public class ExternalApiService {
     public UserProfileDTO getUserProfile(String userId) {
         try {
             // Asumsi endpoint teman: /api/user/{id}
-            String url = profileServiceUrl + "/api/user/" + userId;
+            String url = rentalAppUrl + "/api/user/" + userId;
             HttpEntity<?> entity = new HttpEntity<>(createHeaders());
 
             ResponseEntity<BaseResponseDTO<UserProfileDTO>> response = restTemplate.exchange(
@@ -62,6 +71,105 @@ public class ExternalApiService {
             // Log error tapi jangan throw exception agar flow utama tidak crash total
             System.err.println("Gagal mengambil profil user " + userId + ": " + e.getMessage());
             return null; 
+        }
+    }
+
+    public RentalBookingDTO getRentalBooking(String bookingId) {
+        try {
+            // Endpoint rental-app: /api/bookings/{id}
+            String url = rentalAppUrl + "/api/bookings/" + bookingId;
+            HttpEntity<?> entity = new HttpEntity<>(createHeaders());
+
+            ResponseEntity<BaseResponseDTO<RentalBookingDTO>> response = restTemplate.exchange(
+                url,
+                HttpMethod.GET,
+                entity,
+                new ParameterizedTypeReference<BaseResponseDTO<RentalBookingDTO>>() {}
+            );
+
+            if (response.getBody() != null && response.getBody().getData() != null) {
+                return response.getBody().getData();
+            }
+            return null;
+        } catch (Exception e) {
+            System.err.println("Gagal mengambil rental booking " + bookingId + ": " + e.getMessage());
+            return null;
+        }
+    }
+
+    public TourPackageDTO getTourPackage(String packageId) {
+        try {
+            // Endpoint tour-package-app: /api/packages/{id}
+            String url = tourAppUrl + "/api/packages/" + packageId;
+            HttpEntity<?> entity = new HttpEntity<>(createHeaders());
+
+            ResponseEntity<BaseResponseDTO<TourPackageDTO>> response = restTemplate.exchange(
+                url,
+                HttpMethod.GET,
+                entity,
+                new ParameterizedTypeReference<BaseResponseDTO<TourPackageDTO>>() {}
+            );
+
+            if (response.getBody() != null && response.getBody().getData() != null) {
+                return response.getBody().getData();
+            }
+            return null;
+        } catch (Exception e) {
+            System.err.println("Gagal mengambil package booking " + packageId + ": " + e.getMessage());
+            return null;
+        }
+    }
+
+    public FlightBookingDTO getFlightBooking(String bookingId) {
+        try {
+            // Endpoint flight-app: /api/bookings/{id}
+            String url = flightAppUrl + "/api/bookings/" + bookingId;
+            HttpEntity<?> entity = new HttpEntity<>(createHeaders());
+
+            ResponseEntity<BaseResponseDTO<FlightBookingDTO>> response = restTemplate.exchange(
+                url,
+                HttpMethod.GET,
+                entity,
+                new ParameterizedTypeReference<BaseResponseDTO<FlightBookingDTO>>() {}
+            );
+
+            if (response.getBody() != null && response.getBody().getData() != null) {
+                return response.getBody().getData();
+            }
+            return null;
+        } catch (Exception e) {
+            System.err.println("Gagal mengambil flight booking " + bookingId + ": " + e.getMessage());
+            return null;
+        }
+    }
+
+    public boolean checkRentalBookingExists(String bookingId) {
+        try {
+            RentalBookingDTO booking = getRentalBooking(bookingId);
+            return booking != null;
+        } catch (Exception e) {
+            System.err.println("Error checking rental booking existence: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean checkTourPackageExists(String packageId) {
+        try {
+            TourPackageDTO tourPackage = getTourPackage(packageId);
+            return tourPackage != null;
+        } catch (Exception e) {
+            System.err.println("Error checking tour package existence: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean checkFlightBookingExists(String bookingId) {
+        try {
+            FlightBookingDTO booking = getFlightBooking(bookingId);
+            return booking != null;
+        } catch (Exception e) {
+            System.err.println("Error checking flight booking existence: " + e.getMessage());
+            return false;
         }
     }
 }

@@ -6,6 +6,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Profile;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -20,6 +21,7 @@ public class Accomodation2306221352BeApplication {
     }
 
     @Bean
+    @Profile("!test")
     public CommandLineRunner initializeData(
             PropertyRepository propertyRepository,
             RoomTypeRepository roomTypeRepository,

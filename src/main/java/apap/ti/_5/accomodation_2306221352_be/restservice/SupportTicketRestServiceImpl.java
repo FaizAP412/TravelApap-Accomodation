@@ -37,6 +37,7 @@ public class SupportTicketRestServiceImpl implements SupportTicketRestService {
     private final SupportProgressRepository progressRepository;
     private final AccommodationBookingRepository bookingRepository;
     private final AccommodationBookingRestService bookingService;
+    private final ExternalApiService externalApiService;
 
     // Helper methods to extract user info from SecurityContext
     private String getCurrentUserRole() {
@@ -179,17 +180,47 @@ public class SupportTicketRestServiceImpl implements SupportTicketRestService {
                 .collect(Collectors.toList());
 
         // Get booking info based on service source
-        AccommodationBookingResponseDTO bookingInfo = null;
+        AccommodationBookingResponseDTO accommodationBookingInfo = null;
+        apap.ti._5.accomodation_2306221352_be.restdto.external.RentalBookingDTO rentalBookingInfo = null;
+        apap.ti._5.accomodation_2306221352_be.restdto.external.TourPackageDTO tourPackageInfo = null;
+        apap.ti._5.accomodation_2306221352_be.restdto.external.FlightBookingDTO flightBookingInfo = null;
         String bookingInfoMessage = null;
 
         if ("Accommodation".equalsIgnoreCase(ticket.getExternalServiceSource())) {
             try {
-                bookingInfo = bookingService.getBookingByID(UUID.fromString(ticket.getExternalBookingId()));
-                if (bookingInfo == null) {
-                    bookingInfoMessage = "Booking data not found";
+                accommodationBookingInfo = bookingService.getBookingByID(UUID.fromString(ticket.getExternalBookingId()));
+                if (accommodationBookingInfo == null) {
+                    bookingInfoMessage = "Accommodation booking data not found";
                 }
             } catch (Exception e) {
-                bookingInfoMessage = "Error fetching booking data: " + e.getMessage();
+                bookingInfoMessage = "Error fetching accommodation booking data: " + e.getMessage();
+            }
+        } else if ("Vehicle Rental".equalsIgnoreCase(ticket.getExternalServiceSource())) {
+            try {
+                rentalBookingInfo = externalApiService.getRentalBooking(ticket.getExternalBookingId());
+                if (rentalBookingInfo == null) {
+                    bookingInfoMessage = "Rental booking data not found";
+                }
+            } catch (Exception e) {
+                bookingInfoMessage = "Error fetching rental booking data: " + e.getMessage();
+            }
+        } else if ("Package".equalsIgnoreCase(ticket.getExternalServiceSource())) {
+            try {
+                tourPackageInfo = externalApiService.getTourPackage(ticket.getExternalBookingId());
+                if (tourPackageInfo == null) {
+                    bookingInfoMessage = "Tour package data not found";
+                }
+            } catch (Exception e) {
+                bookingInfoMessage = "Error fetching tour package data: " + e.getMessage();
+            }
+        } else if ("Flight".equalsIgnoreCase(ticket.getExternalServiceSource())) {
+            try {
+                flightBookingInfo = externalApiService.getFlightBooking(ticket.getExternalBookingId());
+                if (flightBookingInfo == null) {
+                    bookingInfoMessage = "Flight booking data not found";
+                }
+            } catch (Exception e) {
+                bookingInfoMessage = "Error fetching flight booking data: " + e.getMessage();
             }
         } else {
             bookingInfoMessage = "Booking info not available for this service source";
@@ -207,7 +238,10 @@ public class SupportTicketRestServiceImpl implements SupportTicketRestService {
                 .externalBookingId(ticket.getExternalBookingId())
                 .createdAt(ticket.getCreatedAt())
                 .updatedAt(ticket.getUpdatedAt())
-                .bookingInfo(bookingInfo)
+                .accommodationBookingInfo(accommodationBookingInfo)
+                .rentalBookingInfo(rentalBookingInfo)
+                .tourPackageInfo(tourPackageInfo)
+                .flightBookingInfo(flightBookingInfo)
                 .bookingInfoMessage(bookingInfoMessage)
                 .messages(messages)
                 .progressList(progressList)
@@ -382,8 +416,23 @@ public class SupportTicketRestServiceImpl implements SupportTicketRestService {
             if (!bookingRepository.existsById(UUID.fromString(bookingId))) {
                 throw new IllegalArgumentException("Accommodation booking not found with ID: " + bookingId);
             }
+        } else if ("Vehicle Rental".equalsIgnoreCase(serviceSource)) {
+            // Validate rental booking using ExternalApiService
+            if (!externalApiService.checkRentalBookingExists(bookingId)) {
+                throw new IllegalArgumentException("Vehicle rental booking not found with ID: " + bookingId);
+            }
+        } else if ("Package".equalsIgnoreCase(serviceSource)) {
+            // Validate tour package using ExternalApiService
+            if (!externalApiService.checkTourPackageExists(bookingId)) {
+                throw new IllegalArgumentException("Tour package not found with ID: " + bookingId);
+            }
+        } else if ("Flight".equalsIgnoreCase(serviceSource)) {
+            // Validate flight booking using ExternalApiService
+            if (!externalApiService.checkFlightBookingExists(bookingId)) {
+                throw new IllegalArgumentException("Flight booking not found with ID: " + bookingId);
+            }
         }
-        // Add validation for other service sources when available
+        // Add validation for other service sources (Insurance) when available
     }
 
     // TODO: Uncomment when role-based authorization is ready

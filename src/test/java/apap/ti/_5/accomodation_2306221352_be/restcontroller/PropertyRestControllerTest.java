@@ -7,23 +7,19 @@ import apap.ti._5.accomodation_2306221352_be.restdto.request.roomtype.AddRoomTyp
 import apap.ti._5.accomodation_2306221352_be.restdto.request.roomtype.CreateRoomTypeRequestDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.request.roomtype.UpdateRoomTypeRequestDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.property.PropertyResponseDTO;
-import apap.ti._5.accomodation_2306221352_be.restdto.response.room.RoomResponseDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.roomtype.RoomTypeResponseDTO;
 import apap.ti._5.accomodation_2306221352_be.restservice.PropertyRestService;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -39,17 +35,19 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 
 @SpringBootTest
-@AutoConfigureMockMvc
-@ExtendWith(MockitoExtension.class)
+@AutoConfigureMockMvc(addFilters = false)
+@ActiveProfiles("test")
+@DisplayName("Property REST Controller Tests")
 class PropertyRestControllerTest {
 
+    @Autowired
     private MockMvc mockMvc;
 
-    @Mock
-    private PropertyRestService propertyRestService;
+    @Autowired
+    private ObjectMapper objectMapper;
 
-    @InjectMocks
-    private PropertyRestController controller;
+    @MockBean
+    private PropertyRestService propertyRestService;
 
     private PropertyResponseDTO propertyResponseDTO;
     private CreatePropertyRequestDTO createPropertyRequest;
@@ -57,13 +55,9 @@ class PropertyRestControllerTest {
     private AddRoomTypeRequestDTO addRoomTypeRequest;
     private CreateRoomMaintenanceRequestDTO createRoomMaintenanceRequest;
     private UUID propertyOwnerId;
-    private ObjectMapper objectMapper;
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
-        objectMapper = new ObjectMapper();
-        objectMapper.registerModule(new JavaTimeModule());
         propertyOwnerId = UUID.randomUUID();
 
         propertyResponseDTO = PropertyResponseDTO.builder()

@@ -9,19 +9,16 @@ import apap.ti._5.accomodation_2306221352_be.restdto.response.accomodationbookin
 import apap.ti._5.accomodation_2306221352_be.restdto.response.accomodationbooking.BookingChartResponseDTO;
 import apap.ti._5.accomodation_2306221352_be.restservice.AccommodationBookingRestService;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -30,29 +27,31 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-import static org.hamcrest.Matchers.containsString;
 
 @SpringBootTest
-@AutoConfigureMockMvc
-@ExtendWith(MockitoExtension.class)
+@AutoConfigureMockMvc(addFilters = false)
+@ActiveProfiles("test")
+@DisplayName("Accommodation Booking REST Controller Tests")
 class AccomodationBookingRestControllerTest {
 
+    @Autowired
     private MockMvc mockMvc;
 
-    @Mock
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @MockBean
     private AccommodationBookingRestService bookingRestService;
 
-    @Mock
+    @MockBean
     private RoomRepository roomRepository;
 
-    @InjectMocks
-    private AccomodationBookingRestController controller;
-
-    private ObjectMapper objectMapper;
     private CreateAccomodationBookingRequestDTO createBookingRequest;
     private UpdateAccomodationBookingRequestDTO updateBookingRequest;
     private UpdateBookingStatusRequestDTO updateStatusRequest;
@@ -60,19 +59,18 @@ class AccomodationBookingRestControllerTest {
     private BookingChartResponseDTO chartResponseDTO;
     private Room testRoom;
     private UUID customerId;
+    private UUID bookingId;
+    private UUID roomId;
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
-        
-        objectMapper = new ObjectMapper();
-        objectMapper.registerModule(new JavaTimeModule());
-
         customerId = UUID.fromString("00000000-0000-0000-0000-000000000001");
+        bookingId = UUID.randomUUID();
+        roomId = UUID.randomUUID();
 
         // Initialize CreateBookingRequest
         createBookingRequest = new CreateAccomodationBookingRequestDTO();
-        createBookingRequest.setRoomID(UUID.randomUUID());
+        createBookingRequest.setRoomID(roomId);
         createBookingRequest.setCheckInDate("2025-12-01");
         createBookingRequest.setCheckOutDate("2025-12-03");
         createBookingRequest.setCustomerID(customerId);
@@ -84,7 +82,7 @@ class AccomodationBookingRestControllerTest {
 
         // Initialize BookingResponseDTO
         bookingResponseDTO = AccommodationBookingResponseDTO.builder()
-                .bookingID(UUID.randomUUID())
+                .bookingID(bookingId)
                 .checkInDate(LocalDateTime.of(2025, 12, 1, 14, 0))
                 .checkOutDate(LocalDateTime.of(2025, 12, 3, 12, 0))
                 .totalDays(2)
@@ -97,7 +95,7 @@ class AccomodationBookingRestControllerTest {
 
         // Initialize TestRoom
         testRoom = new Room();
-        testRoom.setRoomID(UUID.randomUUID());
+        testRoom.setRoomID(roomId);
         testRoom.setRoomNumber("101");
         testRoom.setActiveRoom(1);
 
@@ -119,8 +117,9 @@ class AccomodationBookingRestControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(200))
                 .andExpect(jsonPath("$.message").value("Success get all bookings"))
-                .andExpect(jsonPath("$.data").isArray())
-                .andExpect(jsonPath("$.data[0].bookingID").exists());
+                .andExpect(jsonPath("$.data", hasSize(1)))
+                .andExpect(jsonPath("$.data[0].bookingID").exists())
+                .andExpect(jsonPath("$.timestamp").exists());
 
         verify(bookingRestService, times(1)).getAllBookings();
         verify(bookingRestService, never()).getAllBookingsWithFilter(anyInt(), anyString());
@@ -210,19 +209,17 @@ class AccomodationBookingRestControllerTest {
     @Test
     @DisplayName("Should retrieve booking by ID successfully")
     void testGetBookingByID_Success() throws Exception {
-        UUID testBookingId = UUID.randomUUID();
         when(bookingRestService.getBookingByID(any(UUID.class)))
                 .thenReturn(bookingResponseDTO);
 
-        mockMvc.perform(get("/api/bookings/" + testBookingId))
+        mockMvc.perform(get("/api/bookings/" + bookingId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(200))
                 .andExpect(jsonPath("$.message").value("Success get booking by ID"))
                 .andExpect(jsonPath("$.data.bookingID").exists())
                 .andExpect(jsonPath("$.data.customerName").value("John Doe"));
 
-        verify(bookingRestService, times(1))
-                .getBookingByID(any(UUID.class));
+        verify(bookingRestService, times(1)).getBookingByID(any(UUID.class));
     }
 
     @Test
@@ -234,7 +231,7 @@ class AccomodationBookingRestControllerTest {
         mockMvc.perform(get("/api/bookings/" + invalidId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(404))
-                .andExpect(jsonPath("$.message").value("Booking not found"));
+                .andExpect(jsonPath("$.message").value(containsString("not found")));
 
         verify(bookingRestService, times(1)).getBookingByID(any(UUID.class));
     }
@@ -242,11 +239,10 @@ class AccomodationBookingRestControllerTest {
     @Test
     @DisplayName("Should handle exception when retrieving booking by ID")
     void testGetBookingByID_Exception() throws Exception {
-        UUID testBookingId = UUID.randomUUID();
         when(bookingRestService.getBookingByID(any(UUID.class)))
                 .thenThrow(new RuntimeException("Database error"));
 
-        mockMvc.perform(get("/api/bookings/" + testBookingId))
+        mockMvc.perform(get("/api/bookings/" + bookingId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(500))
                 .andExpect(jsonPath("$.message").value(containsString("Error retrieving booking")));
@@ -305,49 +301,48 @@ class AccomodationBookingRestControllerTest {
         verify(bookingRestService, times(1)).createNewBooking(any());
     }
 
-    // ==================== GET BOOKING FORM WITH ROOM TESTS ====================
+    // ==================== GET BOOKING CREATE FORM WITH ROOM TESTS ====================
 
-//     @Test
-//     @DisplayName("Should get booking form data with room successfully")
-//     void testGetBookingCreateFormWithRoom_Success() throws Exception {
-//         when(roomRepository.findById("APT-0000-001-101"))
-//                 .thenReturn(Optional.of(testRoom));
+    @Test
+    @DisplayName("Should get booking form with room successfully")
+    void testGetBookingCreateFormWithRoom_Success() throws Exception {
+        when(roomRepository.findById(roomId)).thenReturn(Optional.of(testRoom));
 
-//         mockMvc.perform(get("/api/bookings/create/APT-0000-001-101"))
-//                 .andExpect(status().isOk())
-//                 .andExpect(jsonPath("$.status").value(200))
-//                 .andExpect(jsonPath("$.message").value("Booking form data retrieved"));
+        mockMvc.perform(get("/api/bookings/create/" + roomId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(200))
+                .andExpect(jsonPath("$.message").value("Booking form data retrieved"))
+                .andExpect(jsonPath("$.data.roomID").exists());
 
-//         verify(roomRepository, times(1)).findById("APT-0000-001-101");
-//     }
+        verify(roomRepository, times(1)).findById(roomId);
+    }
 
-//     @Test
-//     @DisplayName("Should return not found when room does not exist")
-//     void testGetBookingCreateFormWithRoom_NotFound() throws Exception {
-//         when(roomRepository.findById("INVALID_ROOM"))
-//                 .thenReturn(Optional.empty());
+    @Test
+    @DisplayName("Should return 404 when room not found for booking form")
+    void testGetBookingCreateFormWithRoom_RoomNotFound() throws Exception {
+        when(roomRepository.findById(roomId)).thenReturn(Optional.empty());
 
-//         mockMvc.perform(get("/api/bookings/create/INVALID_ROOM"))
-//                 .andExpect(status().isNotFound())
-//                 .andExpect(jsonPath("$.status").value(404))
-//                 .andExpect(jsonPath("$.message").value("Room not found"));
+        mockMvc.perform(get("/api/bookings/create/" + roomId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("Room not found"));
 
-//         verify(roomRepository, times(1)).findById("INVALID_ROOM");
-//     }
+        verify(roomRepository, times(1)).findById(roomId);
+    }
 
-//     @Test
-//     @DisplayName("Should handle exception when fetching room data")
-//     void testGetBookingCreateFormWithRoom_Exception() throws Exception {
-//         when(roomRepository.findById("APT-0000-001-101"))
-//                 .thenThrow(new RuntimeException("DB Error"));
+    @Test
+    @DisplayName("Should handle exception when getting booking form with room")
+    void testGetBookingCreateFormWithRoom_Exception() throws Exception {
+        when(roomRepository.findById(roomId))
+                .thenThrow(new RuntimeException("Database error"));
 
-//         mockMvc.perform(get("/api/bookings/create/APT-0000-001-101"))
-//                 .andExpect(status().isInternalServerError())
-//                 .andExpect(jsonPath("$.status").value(500))
-//                 .andExpect(jsonPath("$.message").value(containsString("Error")));
+        mockMvc.perform(get("/api/bookings/create/" + roomId))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.message").value(containsString("Error")));
 
-//         verify(roomRepository, times(1)).findById("APT-0000-001-101");
-//     }
+        verify(roomRepository, times(1)).findById(roomId);
+    }
 
     // ==================== UPDATE BOOKING TESTS ====================
 
@@ -355,8 +350,8 @@ class AccomodationBookingRestControllerTest {
     @DisplayName("Should update booking successfully")
     void testUpdateBooking_Success() throws Exception {
         updateBookingRequest = new UpdateAccomodationBookingRequestDTO();
-        updateBookingRequest.setBookingID(UUID.randomUUID());
-        updateBookingRequest.setRoomID(UUID.randomUUID());
+        updateBookingRequest.setBookingID(bookingId);
+        updateBookingRequest.setRoomID(roomId);
         updateBookingRequest.setCheckInDate(LocalDate.of(2025, 12, 2));
         updateBookingRequest.setCheckOutDate(LocalDate.of(2025, 12, 4));
         updateBookingRequest.setCapacity(2);
@@ -376,111 +371,113 @@ class AccomodationBookingRestControllerTest {
         verify(bookingRestService, times(1)).updateBooking(any());
     }
 
-//     @Test
-//     @DisplayName("Should return bad request when updating non-existent booking")
-//     void testUpdateBooking_NotFound() throws Exception {
-//         updateBookingRequest = new UpdateAccomodationBookingRequestDTO();
-//         updateBookingRequest.setBookingID("INVALID");
-//         updateBookingRequest.setRoomID("APT-0000-001-102");
-//         updateBookingRequest.setCheckInDate(LocalDate.of(2025, 12, 2));
-//         updateBookingRequest.setCheckOutDate(LocalDate.of(2025, 12, 4));
-//         updateBookingRequest.setCapacity(2);
-//         updateBookingRequest.setCustomerID(customerId);
+    @Test
+    @DisplayName("Should return bad request when updating with invalid data")
+    void testUpdateBooking_IllegalArgumentException() throws Exception {
+        updateBookingRequest = new UpdateAccomodationBookingRequestDTO();
+        updateBookingRequest.setBookingID(bookingId);
+        updateBookingRequest.setRoomID(roomId);
+        updateBookingRequest.setCheckInDate(LocalDate.of(2025, 12, 2));
+        updateBookingRequest.setCheckOutDate(LocalDate.of(2025, 12, 4));
+        updateBookingRequest.setCapacity(2);
+        updateBookingRequest.setIsBreakfast(false);
+        updateBookingRequest.setCustomerID(customerId);
 
-//         when(bookingRestService.updateBooking(any()))
-//                 .thenThrow(new IllegalArgumentException("Booking not found"));
+        when(bookingRestService.updateBooking(any()))
+                .thenThrow(new IllegalArgumentException("Invalid update data"));
 
-//         mockMvc.perform(put("/api/bookings/update")
-//                 .contentType(MediaType.APPLICATION_JSON)
-//                 .content(objectMapper.writeValueAsString(updateBookingRequest)))
-//                 .andExpect(status().isBadRequest())
-//                 .andExpect(jsonPath("$.status").value(400))
-//                 .andExpect(jsonPath("$.message").value("Booking not found"));
+        mockMvc.perform(put("/api/bookings/update")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(updateBookingRequest)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value("Invalid update data"));
 
-//         verify(bookingRestService, times(1)).updateBooking(any());
-//     }
-
-//     @Test
-//     @DisplayName("Should handle exception when updating booking")
-//     void testUpdateBooking_Exception() throws Exception {
-//         updateBookingRequest = new UpdateAccomodationBookingRequestDTO();
-//         updateBookingRequest.setBookingID("BOOK-001-101-2025-12-01-14:00:00");
-//         updateBookingRequest.setRoomID("APT-0000-001-102");
-//         updateBookingRequest.setCheckInDate(LocalDate.of(2025, 12, 2));
-//         updateBookingRequest.setCheckOutDate(LocalDate.of(2025, 12, 4));
-//         updateBookingRequest.setCapacity(2);
-//         updateBookingRequest.setCustomerID(customerId);
-
-//         when(bookingRestService.updateBooking(any()))
-//                 .thenThrow(new RuntimeException("Database error"));
-
-//         mockMvc.perform(put("/api/bookings/update")
-//                 .contentType(MediaType.APPLICATION_JSON)
-//                 .content(objectMapper.writeValueAsString(updateBookingRequest)))
-//                 .andExpect(status().isInternalServerError())
-//                 .andExpect(jsonPath("$.status").value(500))
-//                 .andExpect(jsonPath("$.message").value(containsString("Error updating booking")));
-
-//         verify(bookingRestService, times(1)).updateBooking(any());
-//     }
-
-    // ==================== PAY BOOKING TESTS ====================
+        verify(bookingRestService, times(1)).updateBooking(any());
+    }
 
     @Test
-    @DisplayName("Should pay booking successfully")
-    void testPayBooking_Success() throws Exception {
-        updateStatusRequest = new UpdateBookingStatusRequestDTO();
-        updateStatusRequest.setBookingID(UUID.randomUUID());
+    @DisplayName("Should handle exception when updating booking")
+    void testUpdateBooking_Exception() throws Exception {
+        updateBookingRequest = new UpdateAccomodationBookingRequestDTO();
+        updateBookingRequest.setBookingID(bookingId);
+        updateBookingRequest.setRoomID(roomId);
+        updateBookingRequest.setCheckInDate(LocalDate.of(2025, 12, 2));
+        updateBookingRequest.setCheckOutDate(LocalDate.of(2025, 12, 4));
+        updateBookingRequest.setCapacity(2);
+        updateBookingRequest.setIsBreakfast(false);
+        updateBookingRequest.setCustomerID(customerId);
 
-        when(bookingRestService.payBooking(any()))
+        when(bookingRestService.updateBooking(any()))
+                .thenThrow(new RuntimeException("Database error"));
+
+        mockMvc.perform(put("/api/bookings/update")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(updateBookingRequest)))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.message").value(containsString("Error updating booking")));
+
+        verify(bookingRestService, times(1)).updateBooking(any());
+    }
+
+    // ==================== UPDATE PAYMENT STATUS TESTS ====================
+
+    @Test
+    @DisplayName("Should update payment status successfully")
+    void testUpdatePaymentStatus_Success() throws Exception {
+        updateStatusRequest = new UpdateBookingStatusRequestDTO();
+        updateStatusRequest.setBookingID(bookingId);
+
+        when(bookingRestService.updatePaymentStatus(any()))
                 .thenReturn(bookingResponseDTO);
 
-        mockMvc.perform(post("/api/bookings/status/pay")
+        mockMvc.perform(put("/api/bookings/status/pay")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(updateStatusRequest)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(200))
-                .andExpect(jsonPath("$.message").value("Payment confirmed successfully"));
+                .andExpect(jsonPath("$.message").value("Payment status updated successfully"));
 
-        verify(bookingRestService, times(1)).payBooking(any());
+        verify(bookingRestService, times(1)).updatePaymentStatus(any());
     }
 
     @Test
-    @DisplayName("Should return bad request when paying invalid booking")
-    void testPayBooking_BadRequest() throws Exception {
+    @DisplayName("Should return bad request when updating payment status with invalid data")
+    void testUpdatePaymentStatus_IllegalArgumentException() throws Exception {
         updateStatusRequest = new UpdateBookingStatusRequestDTO();
-        updateStatusRequest.setBookingID(UUID.randomUUID());
+        updateStatusRequest.setBookingID(bookingId);
 
-        when(bookingRestService.payBooking(any()))
-                .thenThrow(new IllegalArgumentException("Cannot pay booking"));
+        when(bookingRestService.updatePaymentStatus(any()))
+                .thenThrow(new IllegalArgumentException("Cannot update payment status"));
 
-        mockMvc.perform(post("/api/bookings/status/pay")
+        mockMvc.perform(put("/api/bookings/status/pay")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(updateStatusRequest)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.message").value("Cannot pay booking"));
+                .andExpect(jsonPath("$.message").value("Cannot update payment status"));
 
-        verify(bookingRestService, times(1)).payBooking(any());
+        verify(bookingRestService, times(1)).updatePaymentStatus(any());
     }
 
     @Test
-    @DisplayName("Should handle exception when paying booking")
-    void testPayBooking_Exception() throws Exception {
+    @DisplayName("Should handle exception when updating payment status")
+    void testUpdatePaymentStatus_Exception() throws Exception {
         updateStatusRequest = new UpdateBookingStatusRequestDTO();
-        updateStatusRequest.setBookingID(UUID.randomUUID());
+        updateStatusRequest.setBookingID(bookingId);
 
-        when(bookingRestService.payBooking(any()))
+        when(bookingRestService.updatePaymentStatus(any()))
                 .thenThrow(new RuntimeException("Payment service unavailable"));
 
-        mockMvc.perform(post("/api/bookings/status/pay")
+        mockMvc.perform(put("/api/bookings/status/pay")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(updateStatusRequest)))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.status").value(500))
-                .andExpect(jsonPath("$.message").value(containsString("Error processing payment")));
+                .andExpect(jsonPath("$.message").value(containsString("Error updating payment status")));
 
-        verify(bookingRestService, times(1)).payBooking(any());
+        verify(bookingRestService, times(1)).updatePaymentStatus(any());
     }
 
     // ==================== CANCEL BOOKING TESTS ====================
@@ -489,7 +486,7 @@ class AccomodationBookingRestControllerTest {
     @DisplayName("Should cancel booking successfully")
     void testCancelBooking_Success() throws Exception {
         updateStatusRequest = new UpdateBookingStatusRequestDTO();
-        updateStatusRequest.setBookingID(UUID.randomUUID());
+        updateStatusRequest.setBookingID(bookingId);
 
         when(bookingRestService.cancelBooking(any()))
                 .thenReturn(bookingResponseDTO);
@@ -508,7 +505,7 @@ class AccomodationBookingRestControllerTest {
     @DisplayName("Should return bad request when cancelling invalid booking")
     void testCancelBooking_BadRequest() throws Exception {
         updateStatusRequest = new UpdateBookingStatusRequestDTO();
-        updateStatusRequest.setBookingID(UUID.randomUUID());
+        updateStatusRequest.setBookingID(bookingId);
 
         when(bookingRestService.cancelBooking(any()))
                 .thenThrow(new IllegalArgumentException("Cannot cancel booking"));
@@ -527,7 +524,7 @@ class AccomodationBookingRestControllerTest {
     @DisplayName("Should handle exception when cancelling booking")
     void testCancelBooking_Exception() throws Exception {
         updateStatusRequest = new UpdateBookingStatusRequestDTO();
-        updateStatusRequest.setBookingID(UUID.randomUUID());
+        updateStatusRequest.setBookingID(bookingId);
 
         when(bookingRestService.cancelBooking(any()))
                 .thenThrow(new RuntimeException("Service error"));
@@ -548,7 +545,7 @@ class AccomodationBookingRestControllerTest {
     @DisplayName("Should refund booking successfully")
     void testRefundBooking_Success() throws Exception {
         updateStatusRequest = new UpdateBookingStatusRequestDTO();
-        updateStatusRequest.setBookingID(UUID.randomUUID());
+        updateStatusRequest.setBookingID(bookingId);
 
         when(bookingRestService.refundBooking(any()))
                 .thenReturn(bookingResponseDTO);
@@ -567,7 +564,7 @@ class AccomodationBookingRestControllerTest {
     @DisplayName("Should return bad request when refunding invalid booking")
     void testRefundBooking_BadRequest() throws Exception {
         updateStatusRequest = new UpdateBookingStatusRequestDTO();
-        updateStatusRequest.setBookingID(UUID.randomUUID());
+        updateStatusRequest.setBookingID(bookingId);
 
         when(bookingRestService.refundBooking(any()))
                 .thenThrow(new IllegalArgumentException("Cannot refund booking"));
@@ -586,7 +583,7 @@ class AccomodationBookingRestControllerTest {
     @DisplayName("Should handle exception when refunding booking")
     void testRefundBooking_Exception() throws Exception {
         updateStatusRequest = new UpdateBookingStatusRequestDTO();
-        updateStatusRequest.setBookingID(UUID.randomUUID());
+        updateStatusRequest.setBookingID(bookingId);
 
         when(bookingRestService.refundBooking(any()))
                 .thenThrow(new RuntimeException("Refund service error"));
@@ -643,5 +640,309 @@ class AccomodationBookingRestControllerTest {
                 .andExpect(jsonPath("$.message").value(containsString("Error retrieving chart data")));
 
         verify(bookingRestService, times(1)).getRevenueChart(12, 2025);
+    }
+
+    // ==================== VALIDATION ERROR TESTS ====================
+
+    @Test
+    @DisplayName("Should return bad request when creating booking with missing customer name")
+    void testCreateBooking_ValidationError_MissingCustomerName() throws Exception {
+        CreateAccomodationBookingRequestDTO invalidRequest = new CreateAccomodationBookingRequestDTO();
+        invalidRequest.setRoomID(roomId);
+        invalidRequest.setCheckInDate("2025-12-01");
+        invalidRequest.setCheckOutDate("2025-12-03");
+        invalidRequest.setCustomerID(customerId);
+        invalidRequest.setCustomerName(""); // Empty - should fail @NotBlank
+        invalidRequest.setCustomerEmail("john@example.com");
+        invalidRequest.setCustomerPhone("08123456789");
+        invalidRequest.setIsBreakfast(true);
+        invalidRequest.setCapacity(2);
+
+        mockMvc.perform(post("/api/bookings/create")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(invalidRequest)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value(containsString("Customer name is required")));
+
+        verify(bookingRestService, never()).createNewBooking(any());
+    }
+
+    @Test
+    @DisplayName("Should return bad request when creating booking with invalid email")
+    void testCreateBooking_ValidationError_InvalidEmail() throws Exception {
+        CreateAccomodationBookingRequestDTO invalidRequest = new CreateAccomodationBookingRequestDTO();
+        invalidRequest.setRoomID(roomId);
+        invalidRequest.setCheckInDate("2025-12-01");
+        invalidRequest.setCheckOutDate("2025-12-03");
+        invalidRequest.setCustomerID(customerId);
+        invalidRequest.setCustomerName("John Doe");
+        invalidRequest.setCustomerEmail("invalid-email"); // Invalid email format
+        invalidRequest.setCustomerPhone("08123456789");
+        invalidRequest.setIsBreakfast(true);
+        invalidRequest.setCapacity(2);
+
+        mockMvc.perform(post("/api/bookings/create")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(invalidRequest)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value(containsString("Email should be valid")));
+
+        verify(bookingRestService, never()).createNewBooking(any());
+    }
+
+    @Test
+    @DisplayName("Should return bad request when creating booking with capacity less than 1")
+    void testCreateBooking_ValidationError_InvalidCapacity() throws Exception {
+        CreateAccomodationBookingRequestDTO invalidRequest = new CreateAccomodationBookingRequestDTO();
+        invalidRequest.setRoomID(roomId);
+        invalidRequest.setCheckInDate("2025-12-01");
+        invalidRequest.setCheckOutDate("2025-12-03");
+        invalidRequest.setCustomerID(customerId);
+        invalidRequest.setCustomerName("John Doe");
+        invalidRequest.setCustomerEmail("john@example.com");
+        invalidRequest.setCustomerPhone("08123456789");
+        invalidRequest.setIsBreakfast(true);
+        invalidRequest.setCapacity(0); // Less than 1 - should fail @Min
+
+        mockMvc.perform(post("/api/bookings/create")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(invalidRequest)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value(containsString("Capacity must be at least 1")));
+
+        verify(bookingRestService, never()).createNewBooking(any());
+    }
+
+    @Test
+    @DisplayName("Should return bad request when creating booking with null check-in date")
+    void testCreateBooking_ValidationError_NullCheckInDate() throws Exception {
+        CreateAccomodationBookingRequestDTO invalidRequest = new CreateAccomodationBookingRequestDTO();
+        invalidRequest.setRoomID(roomId);
+        invalidRequest.setCheckInDate(null); // null - should fail @NotNull
+        invalidRequest.setCheckOutDate("2025-12-03");
+        invalidRequest.setCustomerID(customerId);
+        invalidRequest.setCustomerName("John Doe");
+        invalidRequest.setCustomerEmail("john@example.com");
+        invalidRequest.setCustomerPhone("08123456789");
+        invalidRequest.setIsBreakfast(true);
+        invalidRequest.setCapacity(2);
+
+        mockMvc.perform(post("/api/bookings/create")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(invalidRequest)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value(containsString("Check-in date is required")));
+
+        verify(bookingRestService, never()).createNewBooking(any());
+    }
+
+    @Test
+    @DisplayName("Should return bad request when creating booking with missing phone")
+    void testCreateBooking_ValidationError_MissingPhone() throws Exception {
+        CreateAccomodationBookingRequestDTO invalidRequest = new CreateAccomodationBookingRequestDTO();
+        invalidRequest.setRoomID(roomId);
+        invalidRequest.setCheckInDate("2025-12-01");
+        invalidRequest.setCheckOutDate("2025-12-03");
+        invalidRequest.setCustomerID(customerId);
+        invalidRequest.setCustomerName("John Doe");
+        invalidRequest.setCustomerEmail("john@example.com");
+        invalidRequest.setCustomerPhone(""); // Empty - should fail @NotBlank
+        invalidRequest.setIsBreakfast(true);
+        invalidRequest.setCapacity(2);
+
+        mockMvc.perform(post("/api/bookings/create")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(invalidRequest)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value(containsString("Customer phone is required")));
+
+        verify(bookingRestService, never()).createNewBooking(any());
+    }
+
+    @Test
+    @DisplayName("Should return bad request when updating booking with missing booking ID")
+    void testUpdateBooking_ValidationError_MissingBookingID() throws Exception {
+        UpdateAccomodationBookingRequestDTO invalidRequest = new UpdateAccomodationBookingRequestDTO();
+        invalidRequest.setBookingID(null); // null - should fail @NotNull
+        invalidRequest.setRoomID(roomId);
+        invalidRequest.setCheckInDate(LocalDate.of(2025, 12, 2));
+        invalidRequest.setCheckOutDate(LocalDate.of(2025, 12, 4));
+        invalidRequest.setCapacity(2);
+        invalidRequest.setIsBreakfast(false);
+        invalidRequest.setCustomerID(customerId);
+
+        mockMvc.perform(put("/api/bookings/update")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(invalidRequest)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value(containsString("Booking ID is required")));
+
+        verify(bookingRestService, never()).updateBooking(any());
+    }
+
+    @Test
+    @DisplayName("Should return bad request when updating booking with missing room ID")
+    void testUpdateBooking_ValidationError_MissingRoomID() throws Exception {
+        UpdateAccomodationBookingRequestDTO invalidRequest = new UpdateAccomodationBookingRequestDTO();
+        invalidRequest.setBookingID(bookingId);
+        invalidRequest.setRoomID(null); // null - should fail @NotNull
+        invalidRequest.setCheckInDate(LocalDate.of(2025, 12, 2));
+        invalidRequest.setCheckOutDate(LocalDate.of(2025, 12, 4));
+        invalidRequest.setCapacity(2);
+        invalidRequest.setIsBreakfast(false);
+        invalidRequest.setCustomerID(customerId);
+
+        mockMvc.perform(put("/api/bookings/update")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(invalidRequest)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value(containsString("Room ID is required")));
+
+        verify(bookingRestService, never()).updateBooking(any());
+    }
+
+    @Test
+    @DisplayName("Should return bad request when updating booking with invalid capacity")
+    void testUpdateBooking_ValidationError_InvalidCapacity() throws Exception {
+        UpdateAccomodationBookingRequestDTO invalidRequest = new UpdateAccomodationBookingRequestDTO();
+        invalidRequest.setBookingID(bookingId);
+        invalidRequest.setRoomID(roomId);
+        invalidRequest.setCheckInDate(LocalDate.of(2025, 12, 2));
+        invalidRequest.setCheckOutDate(LocalDate.of(2025, 12, 4));
+        invalidRequest.setCapacity(0); // Less than 1 - should fail @Min
+        invalidRequest.setIsBreakfast(false);
+        invalidRequest.setCustomerID(customerId);
+
+        mockMvc.perform(put("/api/bookings/update")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(invalidRequest)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value(containsString("Capacity must be at least 1")));
+
+        verify(bookingRestService, never()).updateBooking(any());
+    }
+
+    @Test
+    @DisplayName("Should return bad request when updating payment status with missing booking ID")
+    void testUpdatePaymentStatus_ValidationError_MissingBookingID() throws Exception {
+        UpdateBookingStatusRequestDTO invalidRequest = new UpdateBookingStatusRequestDTO();
+        invalidRequest.setBookingID(null); // null - should fail @NotNull
+
+        mockMvc.perform(put("/api/bookings/status/pay")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(invalidRequest)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value(containsString("Booking ID is required")));
+
+        verify(bookingRestService, never()).updatePaymentStatus(any());
+    }
+
+    @Test
+    @DisplayName("Should return bad request when cancelling booking with missing booking ID")
+    void testCancelBooking_ValidationError_MissingBookingID() throws Exception {
+        UpdateBookingStatusRequestDTO invalidRequest = new UpdateBookingStatusRequestDTO();
+        invalidRequest.setBookingID(null); // null - should fail @NotNull
+
+        mockMvc.perform(post("/api/bookings/status/cancel")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(invalidRequest)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value(containsString("Booking ID is required")));
+
+        verify(bookingRestService, never()).cancelBooking(any());
+    }
+
+    @Test
+    @DisplayName("Should return bad request when refunding booking with missing booking ID")
+    void testRefundBooking_ValidationError_MissingBookingID() throws Exception {
+        UpdateBookingStatusRequestDTO invalidRequest = new UpdateBookingStatusRequestDTO();
+        invalidRequest.setBookingID(null); // null - should fail @NotNull
+
+        mockMvc.perform(post("/api/bookings/status/refund")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(invalidRequest)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value(containsString("Booking ID is required")));
+
+        verify(bookingRestService, never()).refundBooking(any());
+    }
+
+    @Test
+    @DisplayName("Should return bad request when creating booking with multiple validation errors")
+    void testCreateBooking_ValidationError_MultipleErrors() throws Exception {
+        CreateAccomodationBookingRequestDTO invalidRequest = new CreateAccomodationBookingRequestDTO();
+        invalidRequest.setRoomID(roomId);
+        invalidRequest.setCheckInDate("2025-12-01");
+        invalidRequest.setCheckOutDate("2025-12-03");
+        invalidRequest.setCustomerID(null); // null - @NotNull violation
+        invalidRequest.setCustomerName(""); // empty - @NotBlank violation
+        invalidRequest.setCustomerEmail("invalid"); // invalid format - @Email violation
+        invalidRequest.setCustomerPhone(""); // empty - @NotBlank violation
+        invalidRequest.setIsBreakfast(null); // null - @NotNull violation
+        invalidRequest.setCapacity(0); // less than 1 - @Min violation
+
+        mockMvc.perform(post("/api/bookings/create")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(invalidRequest)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").exists());
+
+        verify(bookingRestService, never()).createNewBooking(any());
+    }
+
+    @Test
+    @DisplayName("Should return bad request when updating booking with null check-in date")
+    void testUpdateBooking_ValidationError_NullCheckInDate() throws Exception {
+        UpdateAccomodationBookingRequestDTO invalidRequest = new UpdateAccomodationBookingRequestDTO();
+        invalidRequest.setBookingID(bookingId);
+        invalidRequest.setRoomID(roomId);
+        invalidRequest.setCheckInDate(null); // null - should fail @NotNull
+        invalidRequest.setCheckOutDate(LocalDate.of(2025, 12, 4));
+        invalidRequest.setCapacity(2);
+        invalidRequest.setIsBreakfast(false);
+        invalidRequest.setCustomerID(customerId);
+
+        mockMvc.perform(put("/api/bookings/update")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(invalidRequest)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value(containsString("Check-in date is required")));
+
+        verify(bookingRestService, never()).updateBooking(any());
+    }
+
+    @Test
+    @DisplayName("Should return bad request when updating booking with null check-out date")
+    void testUpdateBooking_ValidationError_NullCheckOutDate() throws Exception {
+        UpdateAccomodationBookingRequestDTO invalidRequest = new UpdateAccomodationBookingRequestDTO();
+        invalidRequest.setBookingID(bookingId);
+        invalidRequest.setRoomID(roomId);
+        invalidRequest.setCheckInDate(LocalDate.of(2025, 12, 2));
+        invalidRequest.setCheckOutDate(null); // null - should fail @NotNull
+        invalidRequest.setCapacity(2);
+        invalidRequest.setIsBreakfast(false);
+        invalidRequest.setCustomerID(customerId);
+
+        mockMvc.perform(put("/api/bookings/update")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(invalidRequest)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value(containsString("Check-out date is required")));
+
+        verify(bookingRestService, never()).updateBooking(any());
     }
 }

@@ -944,8 +944,8 @@ class AccommodationBookingRestServiceTest {
         List<Property> properties = Collections.singletonList(property);
         when(propertyRepository.findAll()).thenReturn(properties);
         
-        // Mock revenue data: [propertyID, propertyName, totalRevenue]
-        Object[] revenueRow = new Object[]{property.getPropertyID().toString(), property.getPropertyName(), 500000L};
+        // Mock revenue data: [propertyID (UUID), propertyName, totalRevenue]
+        Object[] revenueRow = new Object[]{property.getPropertyID(), property.getPropertyName(), 500000L};
         List<Object[]> revenueData = Collections.singletonList(revenueRow);
         when(bookingRepository.getRevenueByPropertyPerMonth(month, year)).thenReturn(revenueData);
 

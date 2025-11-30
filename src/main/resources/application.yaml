@@ -24,4 +24,7 @@ accommodation-be:
 
 external:
   rental-app-url: "${RENTAL_APP_URL:http://localhost:8080}"
+  flight-app-url: "${FLIGHT_APP_URL:http://localhost:8081}"
+  tour-app-url: "${TOUR_APP_URL:http://localhost:8083}"
+  insurance-app-url: "${INSURANCE_APP_URL:http://localhost:8084}"  
   # sidating-app-be-url: "${SIDATING_APP_BE_1_URL}"

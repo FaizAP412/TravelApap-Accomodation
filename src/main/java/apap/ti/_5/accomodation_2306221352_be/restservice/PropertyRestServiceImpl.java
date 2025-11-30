@@ -494,7 +494,6 @@ public class PropertyRestServiceImpl implements PropertyRestService {
         Room updatedRoom = room.toBuilder()
             .maintenanceStart(maintenanceRequest.getMaintenanceStart())
             .maintenanceEnd(maintenanceRequest.getMaintenanceEnd())
-            .availabilityStatus(0) // Set to unavailable
             .updatedAt(LocalDateTime.now())
             .build();
 

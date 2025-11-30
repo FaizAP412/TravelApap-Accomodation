@@ -2,7 +2,7 @@ package apap.ti._5.accomodation_2306221352_be.restdto.request.review;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -16,7 +16,7 @@ import java.util.UUID;
 @AllArgsConstructor
 public class CreateAccommodationReviewRequestDTO {
     
-    @NotBlank(message = "Accommodation booking ID is required")
+    @NotNull(message = "Accommodation booking ID is required")
     private UUID accommodationBookingId;
     
     @Min(value = 1, message = "Cleanliness rating must be between 1 and 5")
