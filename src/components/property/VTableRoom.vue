@@ -30,9 +30,9 @@
               </span>
             </td>
             <td class="py-3 flex gap-2">
-              <!-- Book Button - Hanya tampil jika available -->
+              <!-- Book Button - Only for customers and if room is available -->
               <RouterLink 
-                v-if="room.availabilityStatus === 1"
+                v-if="canBook && room.availabilityStatus === 1"
                 :to="getBookingRoute(room.roomID)"
                 class="flex-1"
               >
@@ -43,21 +43,21 @@
                 </VButton>
               </RouterLink>
               
-              <!-- Placeholder jika tidak available -->
-              <div v-else class="flex-1">
+              <!-- Placeholder if not available or not customer -->
+              <div v-else-if="!canBook || room.availabilityStatus !== 1" class="flex-1">
                 <VButton
                   disabled
                   class="w-full px-4 py-2 bg-gray-300 text-gray-500 rounded cursor-not-allowed"
                 >
-                  Unavailable
+                  {{ !canBook ? 'Login to Book' : 'Unavailable' }}
                 </VButton>
               </div>
 
-              <!-- Maintenance Button - Tetap bisa diklik meski unavailable -->
-              <div class="flex-1">
+              <!-- Maintenance Button - Only for admin or property owner -->
+              <div v-if="canMaintain" class="flex-1">
                 <VButton
                   @click="$emit('maintenance', room)"
-                  class="w-full px-4 py-2 bg-yellow-500 text-white rounded cursor-not-allowed"
+                  class="w-full px-4 py-2 bg-yellow-500 text-white hover:bg-yellow-600 rounded"
                 >
                   Maintenance
                 </VButton>
@@ -75,22 +75,33 @@ import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import VButton from '@/components/common/VButton.vue'
 import type { Room, RoomType } from '@/interfaces/property.interface'
+import { isCustomer, canManageProperty } from '@/lib/rbac'
 
 interface Props {
   roomTypes: RoomType[]
   checkInDate?: string
   checkOutDate?: string
+  propertyOwnerId?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
   checkInDate: '',
-  checkOutDate: ''
+  checkOutDate: '',
+  propertyOwnerId: ''
 })
 
 defineEmits<{
   book: [room: Room]
   maintenance: [room: Room]
 }>()
+
+// Check if user can book (customer only)
+const canBook = isCustomer()
+
+// Check if user can manage maintenance (admin or property owner)
+const canMaintain = computed(() => {
+  return canManageProperty(props.propertyOwnerId)
+})
 
 // Generate booking route dengan proper params dan query
 const getBookingRoute = computed(() => {

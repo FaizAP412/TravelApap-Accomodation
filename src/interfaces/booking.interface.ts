@@ -55,12 +55,39 @@ export interface CreateBookingRequest {
 
 export interface UpdateBookingRequest {
   bookingID: string
-  roomID: string
   checkInDate: string
   checkOutDate: string
-  customerID: string
+  customerName: string
+  customerEmail: string
+  customerPhone: string
   isBreakfast: boolean
   capacity: number
+}
+
+export interface UpdateBookingStatusRequest {
+  bookingID: string
+  status?: number
+}
+
+export const BOOKING_STATUS = {
+  PENDING: 0,
+  CONFIRMED: 1,
+  COMPLETED: 2,
+  CANCELLED: 3
+} as const
+
+export const BOOKING_STATUS_LABELS: Record<number, string> = {
+  0: 'Pending',
+  1: 'Confirmed',
+  2: 'Completed',
+  3: 'Cancelled'
+}
+
+export const BOOKING_STATUS_COLORS: Record<number, string> = {
+  0: 'bg-yellow-100 text-yellow-800',
+  1: 'bg-blue-100 text-blue-800',
+  2: 'bg-green-100 text-green-800',
+  3: 'bg-red-100 text-red-800'
 }
 
 export interface RoomAvailability {

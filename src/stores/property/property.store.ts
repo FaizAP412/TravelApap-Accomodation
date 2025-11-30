@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import axios from 'axios'
 import { toast } from 'vue-sonner'
 import type { CommonResponseInterface } from '@/interfaces/common.interface'
+import { getAuthToken } from '@/lib/auth'
 
 const basePropertyUrl = import.meta.env.VITE_API_URL + '/property'
 
@@ -35,8 +36,13 @@ export const usePropertyStore = defineStore('property', {
       this.error = null
 
       try {
+        const token = getAuthToken();
         console.log('📡 Fetching all properties from:', basePropertyUrl)
-        const response = await axios.get<CommonResponseInterface<Property[]>>(basePropertyUrl)
+        const response = await axios.get<CommonResponseInterface<Property[]>>(basePropertyUrl,
+          { headers: {
+            Authorization: `Bearer ${token}`
+          }}
+        )
         console.log('✅ API Response:', response.data)
 
         this.properties = response.data.data
@@ -65,6 +71,7 @@ export const usePropertyStore = defineStore('property', {
       try {
         let url = basePropertyUrl
         const params = new URLSearchParams()
+        const token = getAuthToken();
 
         if (filters.name) params.append('name', filters.name)
         if (filters.type !== null && filters.type !== undefined) params.append('type', filters.type.toString())
@@ -75,7 +82,11 @@ export const usePropertyStore = defineStore('property', {
         }
 
         console.log('📡 Fetching properties with filters from:', url)
-        const response = await axios.get<CommonResponseInterface<Property[]>>(url)
+        const response = await axios.get<CommonResponseInterface<Property[]>>(url, {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        })
         console.log('✅ API Response:', response.data)
 
         this.properties = response.data.data
@@ -102,8 +113,13 @@ export const usePropertyStore = defineStore('property', {
       this.error = null
 
       try {
+        const token = getAuthToken();
         console.log('📡 Fetching property by ID:', propertyId)
-        const response = await axios.get<CommonResponseInterface<Property>>(`${basePropertyUrl}/${propertyId}`)
+        const response = await axios.get<CommonResponseInterface<Property>>(`${basePropertyUrl}/${propertyId}`, {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        })
         console.log('✅ Property by ID response:', response.data)
 
         this.currentProperty = response.data.data
@@ -124,10 +140,16 @@ export const usePropertyStore = defineStore('property', {
       this.error = null
 
       try {
+        const token = getAuthToken();
         console.log('📡 Creating property:', propertyData)
         const response = await axios.post<CommonResponseInterface<Property>>(
           `${basePropertyUrl}/create`,
-          propertyData
+          propertyData,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`
+            }
+          }
         )
         console.log('✅ Create property response:', response.data)
 
@@ -152,10 +174,16 @@ export const usePropertyStore = defineStore('property', {
       this.error = null
 
       try {
+        const token = getAuthToken();
         console.log('📡 Updating property:', propertyData)
         const response = await axios.put<CommonResponseInterface<Property>>(
           `${basePropertyUrl}/update`,
-          propertyData
+          propertyData,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`
+            }
+          }
         )
         console.log('✅ Update property response:', response.data)
 
@@ -188,11 +216,15 @@ export const usePropertyStore = defineStore('property', {
       this.error = null
 
       try {
+        const token = getAuthToken();
         console.log('📡 Deleting property:', propertyId)
         const response = await axios.delete<CommonResponseInterface<void>>(
           `${basePropertyUrl}/delete`,
           {
-            data: { id: propertyId }
+            data: { id: propertyId },
+            headers: {
+              Authorization: `Bearer ${token}`
+            }
           }
         )
         console.log('✅ Delete property response:', response.data)

@@ -4,8 +4,23 @@ import { RouterLink } from 'vue-router'
 import VButton from '../../components/common/VButton.vue'
 import { usePropertyStore } from '@/stores/property/property.store'
 import type { PropertyFilter } from '../../interfaces/property.interface'
+import { isAdmin, isAccommodationOwner } from '@/lib/rbac'
 
 const propertyStore = usePropertyStore()
+
+// Debug localStorage
+console.log('📦 localStorage content:', {
+  token: localStorage.getItem('token') ? '✅ exists' : '❌ missing',
+  user: localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')!) : '❌ missing'
+})
+
+const canCreateProperty = isAdmin() || isAccommodationOwner()
+
+console.log('🏠 PropertyView - canCreateProperty:', {
+  isAdmin: isAdmin(),
+  isAccommodationOwner: isAccommodationOwner(),
+  canCreateProperty
+})
 
 const searchQuery = ref(propertyStore.filters.name || '')
 const selectedType = ref<number | null>(propertyStore.filters.type || null)
@@ -92,7 +107,7 @@ onActivated(() => {
         <!-- Header -->
         <div class="flex justify-between items-center mb-6">
           <h1 class="text-3xl font-bold text-gray-800">Property List</h1>
-          <RouterLink to="/property/create">
+          <RouterLink v-if="canCreateProperty" to="/property/create">
             <button class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors font-semibold">
               Add Property
             </button>
