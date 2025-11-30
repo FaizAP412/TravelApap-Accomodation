@@ -95,23 +95,10 @@ const handleWriteReview = () => {
   router.push(`/reviews/create/${booking.value.bookingID}`)
 }
 
+// payBooking is handled by Bill service with API-KEY, not from frontend
 const handlePay = async () => {
-  isProcessing.value = true
-  try {
-    if (!booking.value) return
-    
-    const result = await bookingStore.payBooking(booking.value.bookingID)
-    if (result) {
-      booking.value = result
-      showPayModal.value = false
-      toast.success('Pembayaran berhasil dikonfirmasi')
-    }
-  } catch (error) {
-    console.error('Error paying booking:', error)
-    toast.error('Gagal mengkonfirmasi pembayaran')
-  } finally {
-    isProcessing.value = false
-  }
+  toast.info('Pembayaran diproses melalui layanan Bill')
+  showPayModal.value = false
 }
 
 // ✅ Update: Navigate to edit page instead of modal

@@ -55,11 +55,13 @@ export interface CreateBookingRequest {
 
 export interface UpdateBookingRequest {
   bookingID: string
+  roomID?: string
   checkInDate: string
   checkOutDate: string
-  customerName: string
-  customerEmail: string
-  customerPhone: string
+  customerName?: string
+  customerEmail?: string
+  customerPhone?: string
+  customerID?: string
   isBreakfast: boolean
   capacity: number
 }
