@@ -74,19 +74,91 @@ export interface TourPackageInfo {
 }
 
 export interface FlightBookingInfo {
-  bookingId: string
-  userId: string
-  flightNumber: string
-  airlineName: string
-  departureAirport: string
-  arrivalAirport: string
-  departureTime: string
-  arrivalTime: string
-  passengerName: string
-  seatNumber: number
-  classType: string
+  // Booking fields
+  id: string
+  contactEmail: string
+  contactPhone: string
+  passengerCount: number
+  status: number // 0=Unpaid, 1=Paid, 2=Cancelled
+  isDeleted: boolean
   totalPrice: number
-  status: string
+  createdAt: string
+  updatedAt: string
+
+  // Nested objects
+  flight?: {
+    id: string
+    originAirportCode: string
+    destinationAirportCode: string
+    departureTime: string
+    arrivalTime: string
+    terminal: string
+    gate: string
+    baggageAllowance: number
+    status: string
+    isDeleted: boolean
+    airline?: {
+      id: string
+      name: string
+    }
+    airplane?: {
+      id: string
+      model: string
+    }
+  }
+  classFlight?: {
+    id: number
+    classType: string
+    seatCapacity: number
+    availableSeats: number
+    price: number
+  }
+  bookingPassengers?: Array<{
+    passenger?: {
+      id: string
+      fullName: string
+      birthDate: string
+      gender: number
+      idPassport: string
+    }
+    seat?: {
+      id: number
+      seatCode: string
+    }
+  }>
+}
+
+export interface InsurancePolicyInfo {
+  // Policy data wrapped in policy object
+  policy?: {
+    id: string
+    bookingId: string
+    userId: string
+    startDate: string
+    service: string // ACCOMMODATION, FLIGHT, VEHICLE_RENTAL, TOUR_PACKAGE
+    totalPrice: number
+    totalCoverage: number
+    status: string // CREATED, PAID, EXPIRED, PARTIALLY_CLAIMED, FULLY_CLAIMED
+    createdAt: string
+    updatedAt: string
+    orderedPlans?: Array<{
+      id: string
+      status: string
+      expiredDate: string
+      createdAt: string
+      updatedAt: string
+      insurancePlan?: {
+        id: string
+        planName: string
+        price: number
+        coverage: number
+        expiredByDays: number
+        applicableService: string[]
+      }
+    }>
+  }
+  displayId?: string
+  displayUserId?: string
 }
 
 export interface SupportTicketDetail extends SupportTicket {
@@ -94,6 +166,7 @@ export interface SupportTicketDetail extends SupportTicket {
   rentalBookingInfo?: RentalBookingInfo | null
   tourPackageInfo?: TourPackageInfo | null
   flightBookingInfo?: FlightBookingInfo | null
+  insurancePolicyInfo?: InsurancePolicyInfo | null
   bookingInfoMessage?: string | null
   messages: TicketMessage[]
   progressList: SupportProgress[]

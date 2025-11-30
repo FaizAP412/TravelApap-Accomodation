@@ -83,6 +83,7 @@ const getRoleColor = (role: string) => {
 }
 
 const formatDate = (dateString: string) => {
+  if (!dateString) return 'N/A'
   return new Date(dateString).toLocaleDateString('id-ID', {
     year: 'numeric',
     month: 'short',
@@ -90,6 +91,15 @@ const formatDate = (dateString: string) => {
     hour: '2-digit',
     minute: '2-digit'
   })
+}
+
+const getFlightStatusLabel = (status: number): string => {
+  const labels: Record<number, string> = {
+    0: 'Unpaid',
+    1: 'Paid',
+    2: 'Cancelled'
+  }
+  return labels[status] || 'Unknown'
 }
 
 const formatBookingKey = (key: string) => {
@@ -435,36 +445,151 @@ onMounted(() => {
               </div>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div class="flex flex-col p-3 bg-orange-50 rounded-lg">
-                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Flight Number</span>
-                  <span class="text-sm font-semibold text-gray-800">{{ ticket.flightBookingInfo.flightNumber }}</span>
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Booking ID</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.flightBookingInfo.id }}</span>
                 </div>
                 <div class="flex flex-col p-3 bg-orange-50 rounded-lg">
                   <span class="text-xs text-gray-500 uppercase font-medium mb-1">Airline</span>
-                  <span class="text-sm font-semibold text-gray-800">{{ ticket.flightBookingInfo.airlineName }}</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.flightBookingInfo.flight?.airline?.name || 'N/A' }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-orange-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Route</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.flightBookingInfo.flight?.originAirportCode || '?' }} → {{ ticket.flightBookingInfo.flight?.destinationAirportCode || '?' }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-orange-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Aircraft</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.flightBookingInfo.flight?.airplane?.model || 'N/A' }}</span>
                 </div>
                 <div class="flex flex-col p-3 bg-orange-50 rounded-lg">
                   <span class="text-xs text-gray-500 uppercase font-medium mb-1">Departure</span>
-                  <span class="text-sm font-semibold text-gray-800">{{ ticket.flightBookingInfo.departureAirport }} - {{ formatDate(ticket.flightBookingInfo.departureTime) }}</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ formatDate(ticket.flightBookingInfo.flight?.departureTime || '') }}</span>
                 </div>
                 <div class="flex flex-col p-3 bg-orange-50 rounded-lg">
                   <span class="text-xs text-gray-500 uppercase font-medium mb-1">Arrival</span>
-                  <span class="text-sm font-semibold text-gray-800">{{ ticket.flightBookingInfo.arrivalAirport }} - {{ formatDate(ticket.flightBookingInfo.arrivalTime) }}</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ formatDate(ticket.flightBookingInfo.flight?.arrivalTime || '') }}</span>
                 </div>
                 <div class="flex flex-col p-3 bg-orange-50 rounded-lg">
-                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Passenger</span>
-                  <span class="text-sm font-semibold text-gray-800">{{ ticket.flightBookingInfo.passengerName }}</span>
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Terminal / Gate</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.flightBookingInfo.flight?.terminal || '-' }} / {{ ticket.flightBookingInfo.flight?.gate || '-' }}</span>
                 </div>
                 <div class="flex flex-col p-3 bg-orange-50 rounded-lg">
-                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Seat / Class</span>
-                  <span class="text-sm font-semibold text-gray-800">{{ ticket.flightBookingInfo.seatNumber }} / {{ ticket.flightBookingInfo.classType }}</span>
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Class</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.flightBookingInfo.classFlight?.classType || 'Economy' }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-orange-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Passengers</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.flightBookingInfo.passengerCount || 0 }} person(s)</span>
+                </div>
+                <div class="flex flex-col p-3 bg-orange-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Contact</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.flightBookingInfo.contactEmail }}</span>
                 </div>
                 <div class="flex flex-col p-3 bg-orange-50 rounded-lg">
                   <span class="text-xs text-gray-500 uppercase font-medium mb-1">Total Price</span>
-                  <span class="text-sm font-semibold text-gray-800">Rp {{ ticket.flightBookingInfo.totalPrice?.toLocaleString() }}</span>
+                  <span class="text-sm font-semibold text-gray-800">Rp {{ Number(ticket.flightBookingInfo.totalPrice)?.toLocaleString() }}</span>
                 </div>
                 <div class="flex flex-col p-3 bg-orange-50 rounded-lg">
                   <span class="text-xs text-gray-500 uppercase font-medium mb-1">Status</span>
-                  <span class="text-sm font-semibold text-gray-800">{{ ticket.flightBookingInfo.status }}</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ getFlightStatusLabel(ticket.flightBookingInfo.status) }}</span>
+                </div>
+              </div>
+              
+              <!-- Passenger List -->
+              <div v-if="ticket.flightBookingInfo.bookingPassengers && ticket.flightBookingInfo.bookingPassengers.length > 0" class="mt-4">
+                <h4 class="text-sm font-semibold text-gray-700 mb-2">Passengers</h4>
+                <div class="space-y-2">
+                  <div 
+                    v-for="(bp, index) in ticket.flightBookingInfo.bookingPassengers" 
+                    :key="index"
+                    class="flex items-center gap-3 p-2 bg-orange-50 rounded-lg"
+                  >
+                    <span class="text-xs bg-orange-200 text-orange-800 px-2 py-1 rounded">{{ index + 1 }}</span>
+                    <span class="text-sm font-medium">{{ bp.passenger?.fullName || 'Unknown' }}</span>
+                    <span class="text-xs text-gray-500">Seat: {{ bp.seat?.seatCode || 'TBA' }}</span>
+                    <span class="text-xs text-gray-500">ID: {{ bp.passenger?.idPassport || '-' }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Insurance Policy Info -->
+            <div v-else-if="ticket.insurancePolicyInfo" class="space-y-4">
+              <div class="flex items-center gap-2 mb-2">
+                <svg class="w-5 h-5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                </svg>
+                <span class="font-semibold text-gray-700">Insurance Policy</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="flex flex-col p-3 bg-teal-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Policy ID</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.insurancePolicyInfo.id }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-teal-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Related Booking ID</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.insurancePolicyInfo.bookingId || 'N/A' }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-teal-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Service Type</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.insurancePolicyInfo.service }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-teal-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Status</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.insurancePolicyInfo.status }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-teal-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Start Date</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ formatDate(ticket.insurancePolicyInfo.startDate) }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-teal-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">User ID</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.insurancePolicyInfo.userId }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-teal-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Total Price</span>
+                  <span class="text-sm font-semibold text-gray-800">Rp {{ Number(ticket.insurancePolicyInfo.totalPrice)?.toLocaleString() }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-teal-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Total Coverage</span>
+                  <span class="text-sm font-semibold text-gray-800">Rp {{ Number(ticket.insurancePolicyInfo.totalCoverage)?.toLocaleString() }}</span>
+                </div>
+              </div>
+              
+              <!-- Ordered Plans List -->
+              <div v-if="ticket.insurancePolicyInfo.orderedPlans && ticket.insurancePolicyInfo.orderedPlans.length > 0" class="mt-4">
+                <h4 class="text-sm font-semibold text-gray-700 mb-2">Insurance Plans</h4>
+                <div class="space-y-3">
+                  <div 
+                    v-for="(plan, index) in ticket.insurancePolicyInfo.orderedPlans" 
+                    :key="plan.id"
+                    class="p-3 bg-teal-50 rounded-lg border border-teal-100"
+                  >
+                    <div class="flex items-start justify-between mb-2">
+                      <div class="flex items-center gap-2">
+                        <span class="text-xs bg-teal-200 text-teal-800 px-2 py-1 rounded">{{ index + 1 }}</span>
+                        <span class="text-sm font-semibold text-gray-800">{{ plan.insurancePlan?.planName || 'Unknown Plan' }}</span>
+                      </div>
+                      <span class="text-xs px-2 py-1 rounded" :class="{
+                        'bg-green-100 text-green-700': plan.status === 'ACTIVE',
+                        'bg-red-100 text-red-700': plan.status === 'EXPIRED' || plan.status === 'CLAIMED',
+                        'bg-yellow-100 text-yellow-700': plan.status === 'PENDING'
+                      }">{{ plan.status }}</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-xs text-gray-600">
+                      <div>
+                        <span class="font-medium">Price:</span> Rp {{ plan.insurancePlan?.price?.toLocaleString() || 0 }}
+                      </div>
+                      <div>
+                        <span class="font-medium">Coverage:</span> Rp {{ plan.insurancePlan?.totalCoverage?.toLocaleString() || 0 }}
+                      </div>
+                      <div class="col-span-2">
+                        <span class="font-medium">Expires:</span> {{ formatDate(plan.expiredDate) }}
+                      </div>
+                      <div v-if="plan.insurancePlan?.description" class="col-span-2 mt-1">
+                        <span class="font-medium">Description:</span> {{ plan.insurancePlan.description }}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>

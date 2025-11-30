@@ -104,20 +104,33 @@ watch(selectedServiceSource, async (newValue) => {
         error.value = 'You have no tour packages to create a ticket for'
       }
     } else if (newValue === ServiceSource.FLIGHT) {
-      // For Flight, fetch from external API
-      const flightBookings = await externalService.getFlightBookings(currentUser?.id || '')
+      // For Flight, fetch from external API using email
+      const flightBookings = await externalService.getFlightBookings(currentUser?.email || '')
       
       availableBookings.value = flightBookings.map((booking: any) => ({
-        id: booking.bookingId,
-        label: `${booking.flightNumber} - ${booking.departureAirport} to ${booking.arrivalAirport} (${booking.departureTime}) - ${booking.status}`,
+        id: booking.id,
+        label: `${booking.flight?.airline?.name || 'Unknown Airline'} - ${booking.flight?.originAirportCode || '?'} → ${booking.flight?.destinationAirportCode || '?'} (${getFlightStatusLabel(booking.status)}) - ${booking.classFlight?.classType || 'Economy'}`,
         data: booking
       }))
       
       if (flightBookings.length === 0) {
         error.value = 'You have no flight bookings to create a ticket for'
       }
+    } else if (newValue === ServiceSource.INSURANCE) {
+      // For Insurance, fetch policies from external API
+      const insurancePolicies = await externalService.getInsurancePolicies(currentUser?.id || '')
+      
+      availableBookings.value = insurancePolicies.map((policy: any) => ({
+        id: policy.id,
+        label: `Policy ${policy.displayId || policy.id.substring(0, 8)} - ${policy.service} (${policy.status}) - Rp ${formatCurrency(policy.totalPrice)}`,
+        data: policy
+      }))
+      
+      if (insurancePolicies.length === 0) {
+        error.value = 'You have no insurance policies to create a ticket for'
+      }
     } else {
-      // TODO: Implement fetching bookings for other service sources (Insurance)
+      // Unknown service source
       availableBookings.value = []
       error.value = `Booking retrieval for ${newValue} is not yet implemented`
     }
@@ -149,6 +162,19 @@ const getRentalStatusLabel = (status: number): string => {
     4: 'Cancelled'
   }
   return labels[status] || 'Unknown'
+}
+
+const getFlightStatusLabel = (status: number): string => {
+  const labels: Record<number, string> = {
+    0: 'Unpaid',
+    1: 'Paid',
+    2: 'Cancelled'
+  }
+  return labels[status] || 'Unknown'
+}
+
+const formatCurrency = (value: number): string => {
+  return new Intl.NumberFormat('id-ID').format(value)
 }
 
 const createTicket = async () => {

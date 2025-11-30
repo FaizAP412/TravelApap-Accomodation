@@ -4,7 +4,8 @@ import type { RentalBooking as RentalBookingRaw } from '@/interfaces/rental/rent
 
 const RENTAL_APP_URL = import.meta.env.VITE_PROFILE_API_URL || 'http://localhost:8080/api'
 const TOUR_APP_URL = import.meta.env.VITE_TOUR_API_URL || 'http://localhost:8083/api'
-const FLIGHT_APP_URL = import.meta.env.VITE_FLIGHT_API_URL || 'http://localhost:8081/api'
+const FLIGHT_APP_URL = import.meta.env.VITE_FLIGHT_API_URL || 'http://localhost:8084/api'
+const INSURANCE_APP_URL = import.meta.env.VITE_INSURANCE_API_URL || 'http://localhost:8085/api'
 
 // Normalized Rental Booking for UI (flattened structure for easier use)
 export interface RentalBookingNormalized {
@@ -33,19 +34,84 @@ export interface TourPackage {
 }
 
 export interface FlightBooking {
+  // Booking fields from BookingDetailDTO
+  id: string
+  contactEmail: string
+  contactPhone: string
+  passengerCount: number
+  status: number // 0=Unpaid, 1=Paid, 2=Cancelled
+  isDeleted: boolean
+  totalPrice: number
+  createdAt: string
+  updatedAt: string
+
+  // Nested objects
+  flight?: {
+    id: string
+    originAirportCode: string
+    destinationAirportCode: string
+    departureTime: string
+    arrivalTime: string
+    terminal: string
+    gate: string
+    baggageAllowance: number
+    status: string
+    isDeleted: boolean
+    airline?: {
+      id: string
+      name: string
+    }
+    airplane?: {
+      id: string
+      model: string
+    }
+  }
+  classFlight?: {
+    id: number
+    classType: string
+    seatCapacity: number
+    availableSeats: number
+    price: number
+  }
+  bookingPassengers?: Array<{
+    passenger?: {
+      id: string
+      fullName: string
+      birthDate: string
+      gender: number
+      idPassport: string
+    }
+    seat?: {
+      id: number
+      seatCode: string
+    }
+  }>
+}
+
+export interface InsurancePolicy {
+  id: string
+  displayId?: string
   bookingId: string
   userId: string
-  flightNumber: string
-  airlineName: string
-  departureAirport: string
-  arrivalAirport: string
-  departureTime: string
-  arrivalTime: string
-  passengerName: string
-  seatNumber: number
-  classType: string
+  displayUserId?: string
+  service: string
+  startDate: string
   totalPrice: number
-  status: string
+  totalCoverage: number
+  status: string // CREATED, PAID, EXPIRED, FULLY_CLAIMED, PARTIALLY_CLAIMED
+  orderedPlans?: Array<{
+    id: string
+    status: string
+    expiredDate: string
+    insurancePlan?: {
+      id: string
+      planName: string
+      description: string
+      price: number
+      totalCoverage: number
+      detailedCoverage: string
+    }
+  }>
 }
 
 export interface BaseResponse<T> {
@@ -150,14 +216,92 @@ export class ExternalService {
   }
 
   /**
-   * Get flight bookings for a specific user
-   * @param userId - User ID
+   * Get flight bookings for a specific user by email
+   * Fetches all bookings and filters by contact email
+   * @param userEmail - User email address
    * @returns Array of flight bookings or empty array on error
    */
-  async getFlightBookings(userId: string): Promise<FlightBooking[]> {
+  async getFlightBookings(userEmail: string): Promise<FlightBooking[]> {
     try {
-      const response = await axios.get<BaseResponse<FlightBooking[]>>(
-        `${FLIGHT_APP_URL}/bookings`,
+      const allBookings = await this.getAllFlightBookings()
+      // Filter bookings by contact email
+      return allBookings.filter(booking => 
+        booking.contactEmail?.toLowerCase() === userEmail?.toLowerCase()
+      )
+    } catch (error) {
+      const err = error as AxiosError<any>
+      console.error(
+        '❌ Failed to fetch flight bookings:',
+        err.response?.data?.message || err.message
+      )
+      return []
+    }
+  }
+
+  /**
+   * Get all flight bookings
+   * @returns Array of all flight bookings or empty array on error
+   */
+  async getAllFlightBookings(): Promise<FlightBooking[]> {
+    try {
+      // Flight-app endpoint: /api/bookings/all
+      // Returns List<Booking> directly (not wrapped in BaseResponse)
+      const response = await axios.get<any[]>(
+        `${FLIGHT_APP_URL}/bookings/all`,
+        {
+          headers: { Authorization: `Bearer ${getAuthToken()}` }
+        }
+      )
+      
+      // Filter out deleted bookings and map to FlightBooking format
+      const bookings = response.data || []
+      return bookings
+        .filter((b: any) => !b.isDeleted)
+        .map((b: any): FlightBooking => ({
+          id: b.id,
+          contactEmail: b.contactEmail,
+          contactPhone: b.contactPhone,
+          passengerCount: b.passengerCount,
+          status: this.mapFlightStatus(b.status),
+          isDeleted: b.isDeleted,
+          totalPrice: b.totalPrice,
+          createdAt: b.createdAt,
+          updatedAt: b.updatedAt,
+          flight: b.flight,
+          classFlight: b.classFlight,
+          bookingPassengers: b.passengers
+        }))
+    } catch (error) {
+      const err = error as AxiosError<any>
+      console.error(
+        '❌ Failed to fetch all flight bookings:',
+        err.response?.data?.message || err.message
+      )
+      return []
+    }
+  }
+
+  /**
+   * Map flight status string to number
+   */
+  private mapFlightStatus(status: string): number {
+    const statusMap: Record<string, number> = {
+      'Unpaid': 0,
+      'Paid': 1,
+      'Cancelled': 2
+    }
+    return statusMap[status] ?? 0
+  }
+
+  /**
+   * Get insurance policies for a specific user
+   * @param userId - User ID
+   * @returns Array of insurance policies or empty array on error
+   */
+  async getInsurancePolicies(userId: string): Promise<InsurancePolicy[]> {
+    try {
+      const response = await axios.get<BaseResponse<InsurancePolicy[]>>(
+        `${INSURANCE_APP_URL}/policies`,
         {
           params: { userId },
           headers: { Authorization: `Bearer ${getAuthToken()}` }
@@ -167,7 +311,30 @@ export class ExternalService {
     } catch (error) {
       const err = error as AxiosError<any>
       console.error(
-        '❌ Failed to fetch flight bookings:',
+        '❌ Failed to fetch insurance policies:',
+        err.response?.data?.message || err.message
+      )
+      return []
+    }
+  }
+
+  /**
+   * Get all insurance policies (for admin/testing)
+   * @returns Array of all insurance policies or empty array on error
+   */
+  async getAllInsurancePolicies(): Promise<InsurancePolicy[]> {
+    try {
+      const response = await axios.get<BaseResponse<InsurancePolicy[]>>(
+        `${INSURANCE_APP_URL}/policies`,
+        {
+          headers: { Authorization: `Bearer ${getAuthToken()}` }
+        }
+      )
+      return response.data.data || []
+    } catch (error) {
+      const err = error as AxiosError<any>
+      console.error(
+        '❌ Failed to fetch all insurance policies:',
         err.response?.data?.message || err.message
       )
       return []
