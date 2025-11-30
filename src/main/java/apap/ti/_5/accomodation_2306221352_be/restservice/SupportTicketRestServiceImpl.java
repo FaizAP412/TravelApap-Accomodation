@@ -181,7 +181,7 @@ public class SupportTicketRestServiceImpl implements SupportTicketRestService {
 
         // Get booking info based on service source
         AccommodationBookingResponseDTO accommodationBookingInfo = null;
-        apap.ti._5.accomodation_2306221352_be.restdto.external.RentalBookingDTO rentalBookingInfo = null;
+        apap.ti._5.accomodation_2306221352_be.restdto.external.rental.RentalBookingDTO rentalBookingInfo = null;
         apap.ti._5.accomodation_2306221352_be.restdto.external.TourPackageDTO tourPackageInfo = null;
         apap.ti._5.accomodation_2306221352_be.restdto.external.FlightBookingDTO flightBookingInfo = null;
         String bookingInfoMessage = null;

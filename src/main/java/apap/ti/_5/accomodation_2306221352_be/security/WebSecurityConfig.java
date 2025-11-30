@@ -23,6 +23,9 @@ public class WebSecurityConfig {
     @Autowired
     private AuthTokenFilter authTokenFilter;
 
+    @Autowired
+    private ApiKeyFilter apiKeyFilter;
+
     // ===================== JWT API SECURITY =====================
     @Bean
     @Order(1)
@@ -33,6 +36,9 @@ public class WebSecurityConfig {
             .authorizeHttpRequests(requests -> requests
                 // Public endpoints - tidak perlu login
                 .requestMatchers("/api/accommodation-reviews/read/**").permitAll()
+                
+                // API Key protected endpoints - permitAll karena sudah dilindungi API Key Filter
+                .requestMatchers("PUT", "/api/bookings/status/pay").permitAll()
                 
                 // Auth info endpoints - semua authenticated user
                 .requestMatchers("/api/auth/me").authenticated()
@@ -59,7 +65,6 @@ public class WebSecurityConfig {
                 .requestMatchers("GET", "/api/bookings/create/*").hasAuthority("Customer")
                 .requestMatchers("POST", "/api/bookings/create").hasAuthority("Customer")
                 .requestMatchers("PUT", "/api/bookings/update").hasAuthority("Customer")
-                .requestMatchers("PUT", "/api/bookings/status/pay").permitAll() // For API KEY/Bill service
                 .requestMatchers("POST", "/api/bookings/status/cancel").hasAuthority("Customer")
                 .requestMatchers("POST", "/api/bookings/status/refund").hasAnyAuthority("Superadmin", "Accomodation Owner")
                 .requestMatchers("GET", "/api/bookings/chart").hasAnyAuthority("Superadmin", "Accomodation Owner")
@@ -98,6 +103,8 @@ public class WebSecurityConfig {
                 .anyRequest().authenticated()
             )
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            // API Key Filter runs BEFORE JWT Auth Filter
+            .addFilterBefore(apiKeyFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(authTokenFilter, UsernamePasswordAuthenticationFilter.class)
             .exceptionHandling(e -> e
                 .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))

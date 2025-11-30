@@ -39,8 +39,33 @@ spec:
                 secretKeyRef:
                   name: accommodation-1-secret
                   key: JWT_SECRET_KEY
-            - name: CORS_ALLOWED_ORIGINS
+            - name: API_KEY
               valueFrom:
                 secretKeyRef:
                   name: accommodation-1-secret
+                  key: API_KEY
+            - name: CORS_ALLOWED_ORIGINS
+              valueFrom:
+                configMapKeyRef:
+                  name: accommodation-1-config
                   key: CORS_ALLOWED_ORIGINS
+            - name: RENTAL_APP_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: accommodation-1-config
+                  key: RENTAL_APP_URL
+            - name: FLIGHT_APP_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: accommodation-1-config
+                  key: FLIGHT_APP_URL
+            - name: TOUR_APP_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: accommodation-1-config
+                  key: TOUR_APP_URL
+            - name: INSURANCE_APP_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: accommodation-1-config
+                  key: INSURANCE_APP_URL

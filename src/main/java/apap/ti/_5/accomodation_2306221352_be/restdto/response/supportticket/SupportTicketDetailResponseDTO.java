@@ -1,7 +1,7 @@
 package apap.ti._5.accomodation_2306221352_be.restdto.response.supportticket;
 
+import apap.ti._5.accomodation_2306221352_be.restdto.external.rental.RentalBookingDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.accomodationbooking.AccommodationBookingResponseDTO;
-import apap.ti._5.accomodation_2306221352_be.restdto.external.RentalBookingDTO;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

@@ -2,7 +2,7 @@ package apap.ti._5.accomodation_2306221352_be.restservice;
 
 import apap.ti._5.accomodation_2306221352_be.restdto.response.BaseResponseDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.external.UserProfileDTO;
-import apap.ti._5.accomodation_2306221352_be.restdto.external.RentalBookingDTO;
+import apap.ti._5.accomodation_2306221352_be.restdto.external.rental.RentalBookingDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.external.TourPackageDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.external.FlightBookingDTO;
 import jakarta.servlet.http.HttpServletRequest;
@@ -99,8 +99,8 @@ public class ExternalApiService {
 
     public TourPackageDTO getTourPackage(String packageId) {
         try {
-            // Endpoint tour-package-app: /api/packages/{id}
-            String url = tourAppUrl + "/api/packages/" + packageId;
+            // Endpoint tour-package-app: /api/package/{id}
+            String url = tourAppUrl + "/api/package/" + packageId;
             HttpEntity<?> entity = new HttpEntity<>(createHeaders());
 
             ResponseEntity<BaseResponseDTO<TourPackageDTO>> response = restTemplate.exchange(

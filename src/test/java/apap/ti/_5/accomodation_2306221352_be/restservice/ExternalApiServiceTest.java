@@ -2,7 +2,7 @@ package apap.ti._5.accomodation_2306221352_be.restservice;
 
 import apap.ti._5.accomodation_2306221352_be.restdto.response.BaseResponseDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.external.UserProfileDTO;
-import apap.ti._5.accomodation_2306221352_be.restdto.external.RentalBookingDTO;
+import apap.ti._5.accomodation_2306221352_be.restdto.external.rental.RentalBookingDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.external.TourPackageDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.external.FlightBookingDTO;
 import jakarta.servlet.http.HttpServletRequest;
@@ -179,11 +179,11 @@ class ExternalApiServiceTest {
     @DisplayName("Should get rental booking successfully")
     void testGetRentalBooking_Success() {
         // Arrange
-        UUID bookingId = UUID.randomUUID();
-        RentalBookingDTO rentalBooking = new RentalBookingDTO();
-        rentalBooking.setBookingId(bookingId);
-        rentalBooking.setVehicleName("Toyota Avanza");
-        rentalBooking.setTotalPrice(500000);
+        String bookingId = UUID.randomUUID().toString();
+        RentalBookingDTO rentalBooking = RentalBookingDTO.builder()
+                .id(bookingId)
+                .totalPrice(500000)
+                .build();
 
         BaseResponseDTO<RentalBookingDTO> responseDTO = new BaseResponseDTO<>();
         responseDTO.setStatus(200);
@@ -195,19 +195,19 @@ class ExternalApiServiceTest {
 
         when(request.getHeader("Authorization")).thenReturn("Bearer test-token");
         when(restTemplate.exchange(
-            eq(rentalAppUrl + "/api/bookings/" + bookingId.toString()),
+            eq(rentalAppUrl + "/api/bookings/" + bookingId),
             eq(HttpMethod.GET),
             any(HttpEntity.class),
             any(ParameterizedTypeReference.class)
         )).thenReturn(responseEntity);
 
         // Act
-        RentalBookingDTO result = externalApiService.getRentalBooking(bookingId.toString());
+        RentalBookingDTO result = externalApiService.getRentalBooking(bookingId);
 
         // Assert
         assertNotNull(result);
-        assertEquals(bookingId, result.getBookingId());
-        assertEquals("Toyota Avanza", result.getVehicleName());
+        assertEquals(bookingId, result.getId());
+        assertEquals(500000, result.getTotalPrice());
     }
 
     @Test
@@ -276,7 +276,7 @@ class ExternalApiServiceTest {
 
         when(request.getHeader("Authorization")).thenReturn("Bearer test-token");
         when(restTemplate.exchange(
-            eq(tourAppUrl + "/api/packages/" + packageId),
+            eq(tourAppUrl + "/api/package/" + packageId),
             eq(HttpMethod.GET),
             any(HttpEntity.class),
             any(ParameterizedTypeReference.class)
@@ -421,9 +421,10 @@ class ExternalApiServiceTest {
     @DisplayName("Should return true when rental booking exists")
     void testCheckRentalBookingExists_True() {
         // Arrange
-        UUID bookingId = UUID.randomUUID();
-        RentalBookingDTO rentalBooking = new RentalBookingDTO();
-        rentalBooking.setBookingId(bookingId);
+        String bookingId = UUID.randomUUID().toString();
+        RentalBookingDTO rentalBooking = RentalBookingDTO.builder()
+                .id(bookingId)
+                .build();
 
         BaseResponseDTO<RentalBookingDTO> responseDTO = new BaseResponseDTO<>();
         responseDTO.setStatus(200);
@@ -438,7 +439,7 @@ class ExternalApiServiceTest {
         )).thenReturn(responseEntity);
 
         // Act
-        boolean result = externalApiService.checkRentalBookingExists(bookingId.toString());
+        boolean result = externalApiService.checkRentalBookingExists(bookingId);
 
         // Assert
         assertTrue(result);

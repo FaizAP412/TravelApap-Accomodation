@@ -16,8 +16,8 @@ import apap.ti._5.accomodation_2306221352_be.restdto.response.supportticket.Supp
 import apap.ti._5.accomodation_2306221352_be.restdto.response.supportticket.SupportTicketDetailResponseDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.supportticket.SupportTicketResponseDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.supportticket.TicketMessageResponseDTO;
-import apap.ti._5.accomodation_2306221352_be.restdto.external.RentalBookingDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.external.TourPackageDTO;
+import apap.ti._5.accomodation_2306221352_be.restdto.external.rental.RentalBookingDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.external.FlightBookingDTO;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

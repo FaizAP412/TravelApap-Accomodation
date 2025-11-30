@@ -15,12 +15,13 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: update
 
 accommodation-be:
   app:
     jwtSecret: "${JWT_SECRET_KEY}"
     jwtExpirationMs: 86400000
+    apiKey: "${API_KEY:default-api-key-for-internal-calls}"
 
 external:
   rental-app-url: "${RENTAL_APP_URL:http://localhost:8080}"
