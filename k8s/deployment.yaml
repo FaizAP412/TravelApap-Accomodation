@@ -69,3 +69,8 @@ spec:
                 configMapKeyRef:
                   name: accommodation-1-config
                   key: INSURANCE_APP_URL
+            - name: BILL_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: accommodation-1-secret
+                  key: BILL_API_KEY

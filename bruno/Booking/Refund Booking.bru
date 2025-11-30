@@ -1,0 +1,29 @@
+meta {
+  name: Refund Booking
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/bookings/status/refund
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{jwtToken}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "bookingID": "550e8400-e29b-41d4-a716-446655440030"
+  }
+}
+
+docs {
+  Process a refund for a booking.
+  Only Superadmin and Accommodation Owner can process refunds.
+  
+  Status changes to 3 (Request Refund).
+}

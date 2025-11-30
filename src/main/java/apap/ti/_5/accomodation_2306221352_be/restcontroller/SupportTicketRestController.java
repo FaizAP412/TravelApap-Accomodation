@@ -10,6 +10,7 @@ import apap.ti._5.accomodation_2306221352_be.restdto.response.supportticket.Supp
 import apap.ti._5.accomodation_2306221352_be.restdto.response.supportticket.SupportTicketResponseDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.supportticket.TicketMessageResponseDTO;
 import apap.ti._5.accomodation_2306221352_be.restservice.SupportTicketRestService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -24,6 +25,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor
+@Tag(name = "Support Ticket", description = "Customer support ticket management APIs")
 public class SupportTicketRestController {
 
     private final SupportTicketRestService supportTicketService;

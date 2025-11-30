@@ -1,0 +1,39 @@
+meta {
+  name: Create Support Ticket
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/support-tickets
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{jwtToken}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "userId": "550e8400-e29b-41d4-a716-446655440040",
+    "userName": "Jane Smith",
+    "subject": "Issue with room cleaning",
+    "description": "The room was not cleaned properly during my stay. I found dirt under the bed and the bathroom was not sanitized.",
+    "externalServiceSource": "Accommodation",
+    "externalBookingId": "550e8400-e29b-41d4-a716-446655440030"
+  }
+}
+
+docs {
+  Create a new support ticket.
+  Only Customer role can create tickets.
+  
+  externalServiceSource can be:
+  - Accommodation
+  - Flight
+  - TourPackage
+  - VehicleRental
+  - Insurance
+}

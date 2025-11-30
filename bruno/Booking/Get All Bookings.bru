@@ -1,0 +1,20 @@
+meta {
+  name: Get All Bookings
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/bookings
+  body: none
+  auth: none
+}
+
+params:query {
+  ~status: 0
+  ~search: hotel
+}
+
+headers {
+  Authorization: Bearer {{jwtToken}}
+}

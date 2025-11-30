@@ -1,0 +1,33 @@
+meta {
+  name: Add Room Types
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/property/updateroom
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{jwtToken}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "propertyID": "550e8400-e29b-41d4-a716-446655440000",
+    "roomTypes": [
+      {
+        "name": "Presidential Suite",
+        "price": 10000000,
+        "description": "The most luxurious suite with private butler service",
+        "capacity": 6,
+        "facility": "AC, WiFi, TV, Mini Bar, Coffee Maker, Jacuzzi, Private Pool, Butler Service",
+        "floor": 20,
+        "quantityRooms": 2
+      }
+    ]
+  }
+}

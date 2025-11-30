@@ -1,0 +1,37 @@
+meta {
+  name: Add Message
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/support-tickets/:id/messages
+  body: json
+  auth: none
+}
+
+params:path {
+  id: 550e8400-e29b-41d4-a716-446655440060
+}
+
+headers {
+  Authorization: Bearer {{jwtToken}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "senderId": "550e8400-e29b-41d4-a716-446655440040",
+    "senderName": "Jane Smith",
+    "senderRole": "Customer",
+    "messageBody": "Thank you for the quick response. I would like to schedule the inspection for tomorrow morning."
+  }
+}
+
+docs {
+  Add a message to a support ticket.
+  
+  Access: All authenticated users
+  
+  Messages create a chat-like communication between customer and vendor.
+}

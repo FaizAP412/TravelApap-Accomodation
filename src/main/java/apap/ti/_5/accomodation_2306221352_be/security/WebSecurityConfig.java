@@ -30,10 +30,13 @@ public class WebSecurityConfig {
     @Bean
     @Order(1)
     public SecurityFilterChain jwtFilterChain(HttpSecurity http) throws Exception {
-        http.securityMatcher("/api/**")
+        http.securityMatcher("/api/**", "/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html")
             .cors(Customizer.withDefaults())
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(requests -> requests
+                // Swagger UI - public access
+                .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
+                
                 // Public endpoints - tidak perlu login
                 .requestMatchers("/api/accommodation-reviews/read/**").permitAll()
                 

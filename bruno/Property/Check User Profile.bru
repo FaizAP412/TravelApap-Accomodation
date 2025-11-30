@@ -1,0 +1,15 @@
+meta {
+  name: Check User Profile
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/property/check-user-profile
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{jwtToken}}
+}

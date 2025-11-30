@@ -1,0 +1,24 @@
+meta {
+  name: Add Room Maintenance
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/property/maintenance/add
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{jwtToken}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "roomID": "550e8400-e29b-41d4-a716-446655440020",
+    "maintenanceStart": "2025-12-10T09:00:00",
+    "maintenanceEnd": "2025-12-15T18:00:00"
+  }
+}

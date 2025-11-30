@@ -1,0 +1,24 @@
+meta {
+  name: Get Review by ID
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/accommodation-reviews/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: 550e8400-e29b-41d4-a716-446655440050
+}
+
+headers {
+  Authorization: Bearer {{jwtToken}}
+}
+
+docs {
+  Get a specific review by its ID.
+  Requires authentication.
+}

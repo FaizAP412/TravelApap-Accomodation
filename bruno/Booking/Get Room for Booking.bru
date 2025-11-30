@@ -1,0 +1,19 @@
+meta {
+  name: Get Room for Booking
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/bookings/create/:roomId
+  body: none
+  auth: none
+}
+
+params:path {
+  roomId: 550e8400-e29b-41d4-a716-446655440020
+}
+
+headers {
+  Authorization: Bearer {{jwtToken}}
+}

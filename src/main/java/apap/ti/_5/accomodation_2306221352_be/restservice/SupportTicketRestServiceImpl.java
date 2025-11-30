@@ -184,6 +184,7 @@ public class SupportTicketRestServiceImpl implements SupportTicketRestService {
         apap.ti._5.accomodation_2306221352_be.restdto.external.rental.RentalBookingDTO rentalBookingInfo = null;
         apap.ti._5.accomodation_2306221352_be.restdto.external.TourPackageDTO tourPackageInfo = null;
         apap.ti._5.accomodation_2306221352_be.restdto.external.FlightBookingDTO flightBookingInfo = null;
+        apap.ti._5.accomodation_2306221352_be.restdto.external.InsurancePolicyDTO insurancePolicyInfo = null;
         String bookingInfoMessage = null;
 
         if ("Accommodation".equalsIgnoreCase(ticket.getExternalServiceSource())) {
@@ -222,6 +223,15 @@ public class SupportTicketRestServiceImpl implements SupportTicketRestService {
             } catch (Exception e) {
                 bookingInfoMessage = "Error fetching flight booking data: " + e.getMessage();
             }
+        } else if ("Insurance".equalsIgnoreCase(ticket.getExternalServiceSource())) {
+            try {
+                insurancePolicyInfo = externalApiService.getInsurancePolicy(ticket.getExternalBookingId());
+                if (insurancePolicyInfo == null) {
+                    bookingInfoMessage = "Insurance policy data not found";
+                }
+            } catch (Exception e) {
+                bookingInfoMessage = "Error fetching insurance policy data: " + e.getMessage();
+            }
         } else {
             bookingInfoMessage = "Booking info not available for this service source";
         }
@@ -242,6 +252,7 @@ public class SupportTicketRestServiceImpl implements SupportTicketRestService {
                 .rentalBookingInfo(rentalBookingInfo)
                 .tourPackageInfo(tourPackageInfo)
                 .flightBookingInfo(flightBookingInfo)
+                .insurancePolicyInfo(insurancePolicyInfo)
                 .bookingInfoMessage(bookingInfoMessage)
                 .messages(messages)
                 .progressList(progressList)
@@ -431,8 +442,12 @@ public class SupportTicketRestServiceImpl implements SupportTicketRestService {
             if (!externalApiService.checkFlightBookingExists(bookingId)) {
                 throw new IllegalArgumentException("Flight booking not found with ID: " + bookingId);
             }
+        } else if ("Insurance".equalsIgnoreCase(serviceSource)) {
+            // Validate insurance policy using ExternalApiService
+            if (!externalApiService.checkInsurancePolicyExists(bookingId)) {
+                throw new IllegalArgumentException("Insurance policy not found with ID: " + bookingId);
+            }
         }
-        // Add validation for other service sources (Insurance) when available
     }
 
     // TODO: Uncomment when role-based authorization is ready

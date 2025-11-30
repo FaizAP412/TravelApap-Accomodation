@@ -1,0 +1,34 @@
+meta {
+  name: Update Property
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/property/update
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{jwtToken}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "propertyID": "550e8400-e29b-41d4-a716-446655440000",
+    "propertyName": "Grand Hotel Indonesia Updated",
+    "address": "Jl. MH Thamrin No.1, Jakarta Pusat, Updated",
+    "description": "Updated description - A luxurious 5-star hotel with enhanced services.",
+    "roomTypes": [
+      {
+        "roomTypeID": "550e8400-e29b-41d4-a716-446655440010",
+        "capacity": 3,
+        "price": 1750000,
+        "description": "Updated deluxe room with enhanced amenities",
+        "facility": "AC, WiFi, TV, Mini Bar, Coffee Maker, Safe Box"
+      }
+    ]
+  }
+}

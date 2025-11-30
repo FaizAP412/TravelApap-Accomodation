@@ -50,6 +50,9 @@ class AccommodationBookingRestServiceTest {
     @Mock
     private PropertyRepository propertyRepository;
 
+    @Mock
+    private ExternalApiService externalApiService;
+
     @InjectMocks
     private AccommodationBookingRestServiceImpl bookingService;
 
@@ -325,6 +328,8 @@ class AccommodationBookingRestServiceTest {
         when(roomRepository.findById(room.getRoomID())).thenReturn(Optional.of(room));
         when(bookingRepository.findConflictingBookings(any(UUID.class), any(), any())).thenReturn(new ArrayList<>());
         when(bookingRepository.save(any(AccommodationBooking.class))).thenReturn(booking);
+        // Mock external API untuk createBill (void method)
+        doNothing().when(externalApiService).createBill(anyString(), anyString(), any(Long.class), anyString());
 
         // Act
         AccommodationBookingResponseDTO result = bookingService.createNewBooking(createBookingRequest);
@@ -359,6 +364,8 @@ class AccommodationBookingRestServiceTest {
 
         when(roomRepository.findById(room.getRoomID())).thenReturn(Optional.of(room));
         when(bookingRepository.findConflictingBookings(any(UUID.class), any(), any())).thenReturn(new ArrayList<>());
+        // Mock external API untuk createBill (void method)
+        doNothing().when(externalApiService).createBill(anyString(), anyString(), any(Long.class), anyString());
         // We need to make sure the booking returned by save() reflects the breakfast
         when(bookingRepository.save(any(AccommodationBooking.class))).thenAnswer(invocation -> {
             AccommodationBooking savedBooking = invocation.getArgument(0);

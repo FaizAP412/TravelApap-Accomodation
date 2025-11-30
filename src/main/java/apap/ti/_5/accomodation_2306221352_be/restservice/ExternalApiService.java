@@ -1,10 +1,12 @@
 package apap.ti._5.accomodation_2306221352_be.restservice;
 
 import apap.ti._5.accomodation_2306221352_be.restdto.response.BaseResponseDTO;
+import apap.ti._5.accomodation_2306221352_be.restdto.external.BillCreateRequestDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.external.UserProfileDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.external.rental.RentalBookingDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.external.TourPackageDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.external.FlightBookingDTO;
+import apap.ti._5.accomodation_2306221352_be.restdto.external.InsurancePolicyDTO;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -12,6 +14,7 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.Authentication;
@@ -34,6 +37,12 @@ public class ExternalApiService {
 
     @Value("${external.flight-app-url}") // URL untuk flight-app
     private String flightAppUrl;
+
+    @Value("${external.insurance-app-url}") // URL untuk insurance-app
+    private String insuranceAppUrl;
+
+    @Value("${bill-service-be.app.apiKey}")
+    private String apiKeyBill;
 
     private HttpHeaders createHeaders() {
         HttpHeaders headers = new HttpHeaders();
@@ -123,20 +132,18 @@ public class ExternalApiService {
     public FlightBookingDTO getFlightBooking(String bookingId) {
         try {
             // Endpoint flight-app: /api/bookings/{id}
+            // Flight-app returns BookingDetailDTO directly (not wrapped in BaseResponseDTO)
             String url = flightAppUrl + "/api/bookings/" + bookingId;
             HttpEntity<?> entity = new HttpEntity<>(createHeaders());
 
-            ResponseEntity<BaseResponseDTO<FlightBookingDTO>> response = restTemplate.exchange(
+            ResponseEntity<FlightBookingDTO> response = restTemplate.exchange(
                 url,
                 HttpMethod.GET,
                 entity,
-                new ParameterizedTypeReference<BaseResponseDTO<FlightBookingDTO>>() {}
+                FlightBookingDTO.class
             );
 
-            if (response.getBody() != null && response.getBody().getData() != null) {
-                return response.getBody().getData();
-            }
-            return null;
+            return response.getBody();
         } catch (Exception e) {
             System.err.println("Gagal mengambil flight booking " + bookingId + ": " + e.getMessage());
             return null;
@@ -170,6 +177,77 @@ public class ExternalApiService {
         } catch (Exception e) {
             System.err.println("Error checking flight booking existence: " + e.getMessage());
             return false;
+        }
+    }
+
+    public InsurancePolicyDTO getInsurancePolicy(String policyId) {
+        try {
+            // Endpoint insurance-app: /api/policies/{id}
+            // Returns BaseResponse<PolicyDTO>
+            String url = insuranceAppUrl + "/api/policies/" + policyId;
+            HttpEntity<?> entity = new HttpEntity<>(createHeaders());
+
+            ResponseEntity<BaseResponseDTO<InsurancePolicyDTO>> response = restTemplate.exchange(
+                url,
+                HttpMethod.GET,
+                entity,
+                new ParameterizedTypeReference<BaseResponseDTO<InsurancePolicyDTO>>() {}
+            );
+
+            if (response.getBody() != null && response.getBody().getData() != null) {
+                return response.getBody().getData();
+            }
+            return null;
+        } catch (Exception e) {
+            System.err.println("Gagal mengambil insurance policy " + policyId + ": " + e.getMessage());
+            return null;
+        }
+    }
+
+    public boolean checkInsurancePolicyExists(String policyId) {
+        try {
+            InsurancePolicyDTO policy = getInsurancePolicy(policyId);
+            return policy != null;
+        } catch (Exception e) {
+            System.err.println("Error checking insurance policy existence: " + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Create a bill in the Bill Service for accommodation bookings.
+     * 
+     * @param customerId Customer UUID
+     * @param bookingId Booking ID as service reference
+     * @param amount Total price
+     * @param propertyName Property name for description
+     */
+    public void createBill(String customerId, String bookingId, Long amount, String propertyName) {
+        String url = flightAppUrl + "/api/bill/create";
+
+        // 1. Buat Body Request
+        BillCreateRequestDTO request = new BillCreateRequestDTO();
+        request.setCustomerId(customerId);
+        request.setServiceName("Accommodation");
+        request.setServiceReferenceId(bookingId);
+        request.setDescription("Payment for Accommodation: " + propertyName);
+        request.setAmount(amount);
+
+        // 2. Buat Header (PENTING: Masukkan API KEY)
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set("API-KEY", apiKeyBill);
+
+        HttpEntity<BillCreateRequestDTO> entity = new HttpEntity<>(request, headers);
+
+        // 3. Kirim Request
+        try {
+            restTemplate.postForEntity(url, entity, Object.class);
+            System.out.println("✅ Bill created successfully for booking: " + bookingId);
+        } catch (Exception e) {
+            // Log error dan lempar exception agar transaksi di BookingServiceImpl rollback
+            System.err.println("❌ Gagal membuat Bill: " + e.getMessage());
+            throw new RuntimeException("Gagal membuat Bill: " + e.getMessage());
         }
     }
 }

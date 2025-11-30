@@ -1,0 +1,30 @@
+meta {
+  name: Create Booking
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/bookings/create
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{jwtToken}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "roomID": "550e8400-e29b-41d4-a716-446655440020",
+    "checkInDate": "2025-12-20",
+    "checkOutDate": "2025-12-25",
+    "customerID": "550e8400-e29b-41d4-a716-446655440040",
+    "customerName": "Jane Smith",
+    "customerEmail": "jane.smith@example.com",
+    "customerPhone": "+6281234567890",
+    "isBreakfast": true,
+    "capacity": 2
+  }
+}

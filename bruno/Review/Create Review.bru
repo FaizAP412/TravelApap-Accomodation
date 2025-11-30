@@ -1,0 +1,39 @@
+meta {
+  name: Create Review
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/accommodation-reviews
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{jwtToken}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "accommodationBookingId": "550e8400-e29b-41d4-a716-446655440030",
+    "cleanlinessRating": 5,
+    "locationRating": 4,
+    "accuracyRating": 5,
+    "valueRating": 4,
+    "comment": "Excellent stay! The room was spotless and the staff was very friendly. Highly recommend this hotel."
+  }
+}
+
+docs {
+  Create a new review for a completed booking.
+  
+  Rating scale: 1-5 for each category
+  - cleanlinessRating
+  - locationRating
+  - accuracyRating
+  - valueRating
+  
+  Comment is optional.
+}

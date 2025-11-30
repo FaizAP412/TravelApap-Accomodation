@@ -1,0 +1,19 @@
+meta {
+  name: Get Booking by ID
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/bookings/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: 550e8400-e29b-41d4-a716-446655440030
+}
+
+headers {
+  Authorization: Bearer {{jwtToken}}
+}

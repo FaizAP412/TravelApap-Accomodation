@@ -6,7 +6,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.SQLDelete;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -17,7 +16,6 @@ import java.util.UUID;
 @AllArgsConstructor
 @Entity
 @Table(name = "accommodation_booking")
-@SQLDelete(sql = "UPDATE accommodation_booking SET deleted_at = NOW() WHERE booking_id=?")
 public class AccommodationBooking {
 
     @Id

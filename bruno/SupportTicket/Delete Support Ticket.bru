@@ -1,0 +1,27 @@
+meta {
+  name: Delete Support Ticket
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/support-tickets/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: 550e8400-e29b-41d4-a716-446655440060
+}
+
+headers {
+  Authorization: Bearer {{jwtToken}}
+}
+
+docs {
+  Delete a support ticket.
+  
+  Access: Customer (own tickets only) and Superadmin
+  
+  Note: Only tickets with Open status can be deleted.
+}

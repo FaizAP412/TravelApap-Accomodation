@@ -23,9 +23,13 @@ accommodation-be:
     jwtExpirationMs: 86400000
     apiKey: "${API_KEY:default-api-key-for-internal-calls}"
 
+bill-service-be:
+  app:
+    apiKey: "${BILL_API_KEY:SECRET-BILL-KEY}"
+
 external:
   rental-app-url: "${RENTAL_APP_URL:http://localhost:8080}"
-  flight-app-url: "${FLIGHT_APP_URL:http://localhost:8081}"
+  flight-app-url: "${FLIGHT_APP_URL:http://localhost:8084}"
   tour-app-url: "${TOUR_APP_URL:http://localhost:8083}"
-  insurance-app-url: "${INSURANCE_APP_URL:http://localhost:8084}"  
+  insurance-app-url: "${INSURANCE_APP_URL:http://localhost:8085}" 
   # sidating-app-be-url: "${SIDATING_APP_BE_1_URL}"

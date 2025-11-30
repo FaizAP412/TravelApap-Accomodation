@@ -1,0 +1,48 @@
+meta {
+  name: Create Property
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/property/create
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{jwtToken}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "propertyName": "Grand Hotel Indonesia",
+    "type": 1,
+    "address": "Jl. MH Thamrin No.1, Jakarta Pusat",
+    "province": 1,
+    "description": "A luxurious 5-star hotel located in the heart of Jakarta with stunning city views and world-class amenities.",
+    "ownerName": "John Doe",
+    "ownerID": "550e8400-e29b-41d4-a716-446655440001",
+    "roomTypes": [
+      {
+        "name": "Deluxe Room",
+        "price": 1500000,
+        "description": "Spacious deluxe room with city view and premium amenities",
+        "capacity": 2,
+        "facility": "AC, WiFi, TV, Mini Bar, Coffee Maker",
+        "floor": 5,
+        "quantityRooms": 10
+      },
+      {
+        "name": "Suite Room",
+        "price": 3000000,
+        "description": "Luxury suite with separate living area and panoramic views",
+        "capacity": 4,
+        "facility": "AC, WiFi, TV, Mini Bar, Coffee Maker, Jacuzzi, Living Room",
+        "floor": 10,
+        "quantityRooms": 5
+      }
+    ]
+  }
+}

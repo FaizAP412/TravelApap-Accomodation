@@ -1,0 +1,26 @@
+meta {
+  name: Get All Support Tickets
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/support-tickets
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{jwtToken}}
+}
+
+docs {
+  Get all support tickets.
+  
+  Access:
+  - Superadmin: sees all tickets
+  - Customer: sees only their own tickets
+  - Vendors: sees tickets related to their service
+  
+  Filtering is done in service layer based on role.
+}

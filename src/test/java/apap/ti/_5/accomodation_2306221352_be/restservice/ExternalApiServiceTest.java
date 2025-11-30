@@ -341,26 +341,37 @@ class ExternalApiServiceTest {
     void testGetFlightBooking_Success() {
         // Arrange
         String bookingId = UUID.randomUUID().toString();
+        
+        // Create nested FlightDTO with airline info
+        FlightBookingDTO.AirlineDTO airline = new FlightBookingDTO.AirlineDTO();
+        airline.setId("airline-1");
+        airline.setName("Garuda Indonesia");
+        
+        FlightBookingDTO.FlightDTO flight = new FlightBookingDTO.FlightDTO();
+        flight.setId("flight-1");
+        flight.setOriginAirportCode("CGK");
+        flight.setDestinationAirportCode("DPS");
+        flight.setAirline(airline);
+        
         FlightBookingDTO flightBooking = FlightBookingDTO.builder()
-                .bookingId(bookingId)
-                .flightNumber("GA123")
-                .totalPrice(1500000L)
+                .id(bookingId)
+                .contactEmail("test@example.com")
+                .passengerCount(2)
+                .status(1)
+                .totalPrice(new java.math.BigDecimal("1500000"))
+                .flight(flight)
                 .build();
 
-        BaseResponseDTO<FlightBookingDTO> responseDTO = new BaseResponseDTO<>();
-        responseDTO.setStatus(200);
-        responseDTO.setMessage("Success");
-        responseDTO.setData(flightBooking);
-
-        ResponseEntity<BaseResponseDTO<FlightBookingDTO>> responseEntity = 
-            new ResponseEntity<>(responseDTO, HttpStatus.OK);
+        // Flight-app returns FlightBookingDTO directly (not wrapped in BaseResponseDTO)
+        ResponseEntity<FlightBookingDTO> responseEntity = 
+            new ResponseEntity<>(flightBooking, HttpStatus.OK);
 
         when(request.getHeader("Authorization")).thenReturn("Bearer test-token");
         when(restTemplate.exchange(
             eq(flightAppUrl + "/api/bookings/" + bookingId),
             eq(HttpMethod.GET),
             any(HttpEntity.class),
-            any(ParameterizedTypeReference.class)
+            eq(FlightBookingDTO.class)
         )).thenReturn(responseEntity);
 
         // Act
@@ -368,8 +379,10 @@ class ExternalApiServiceTest {
 
         // Assert
         assertNotNull(result);
-        assertEquals(bookingId, result.getBookingId());
-        assertEquals("GA123", result.getFlightNumber());
+        assertEquals(bookingId, result.getId());
+        assertEquals(bookingId, result.getBookingId()); // helper method
+        assertEquals("Garuda Indonesia", result.getAirlineName());
+        assertEquals("CGK → DPS", result.getFlightRoute());
     }
 
     @Test
@@ -378,16 +391,13 @@ class ExternalApiServiceTest {
         // Arrange
         String bookingId = UUID.randomUUID().toString();
 
-        BaseResponseDTO<FlightBookingDTO> responseDTO = new BaseResponseDTO<>();
-        responseDTO.setStatus(404);
-        responseDTO.setData(null);
-
-        ResponseEntity<BaseResponseDTO<FlightBookingDTO>> responseEntity = 
-            new ResponseEntity<>(responseDTO, HttpStatus.OK);
+        // Flight-app returns null body when not found
+        ResponseEntity<FlightBookingDTO> responseEntity = 
+            new ResponseEntity<>(null, HttpStatus.OK);
 
         when(request.getHeader("Authorization")).thenReturn("Bearer test-token");
         when(restTemplate.exchange(
-            anyString(), eq(HttpMethod.GET), any(HttpEntity.class), any(ParameterizedTypeReference.class)
+            anyString(), eq(HttpMethod.GET), any(HttpEntity.class), eq(FlightBookingDTO.class)
         )).thenReturn(responseEntity);
 
         // Act
@@ -405,7 +415,7 @@ class ExternalApiServiceTest {
 
         when(request.getHeader("Authorization")).thenReturn("Bearer test-token");
         when(restTemplate.exchange(
-            anyString(), eq(HttpMethod.GET), any(HttpEntity.class), any(ParameterizedTypeReference.class)
+            anyString(), eq(HttpMethod.GET), any(HttpEntity.class), eq(FlightBookingDTO.class)
         )).thenThrow(new RestClientException("Network error"));
 
         // Act
@@ -569,19 +579,17 @@ class ExternalApiServiceTest {
         // Arrange
         String bookingId = UUID.randomUUID().toString();
         FlightBookingDTO flightBooking = FlightBookingDTO.builder()
-                .bookingId(bookingId)
+                .id(bookingId)
+                .status(1)
                 .build();
 
-        BaseResponseDTO<FlightBookingDTO> responseDTO = new BaseResponseDTO<>();
-        responseDTO.setStatus(200);
-        responseDTO.setData(flightBooking);
-
-        ResponseEntity<BaseResponseDTO<FlightBookingDTO>> responseEntity = 
-            new ResponseEntity<>(responseDTO, HttpStatus.OK);
+        // Flight-app returns FlightBookingDTO directly
+        ResponseEntity<FlightBookingDTO> responseEntity = 
+            new ResponseEntity<>(flightBooking, HttpStatus.OK);
 
         when(request.getHeader("Authorization")).thenReturn("Bearer test-token");
         when(restTemplate.exchange(
-            anyString(), eq(HttpMethod.GET), any(HttpEntity.class), any(ParameterizedTypeReference.class)
+            anyString(), eq(HttpMethod.GET), any(HttpEntity.class), eq(FlightBookingDTO.class)
         )).thenReturn(responseEntity);
 
         // Act
@@ -597,16 +605,13 @@ class ExternalApiServiceTest {
         // Arrange
         String bookingId = UUID.randomUUID().toString();
 
-        BaseResponseDTO<FlightBookingDTO> responseDTO = new BaseResponseDTO<>();
-        responseDTO.setStatus(404);
-        responseDTO.setData(null);
-
-        ResponseEntity<BaseResponseDTO<FlightBookingDTO>> responseEntity = 
-            new ResponseEntity<>(responseDTO, HttpStatus.OK);
+        // Flight-app returns null body when not found
+        ResponseEntity<FlightBookingDTO> responseEntity = 
+            new ResponseEntity<>(null, HttpStatus.OK);
 
         when(request.getHeader("Authorization")).thenReturn("Bearer test-token");
         when(restTemplate.exchange(
-            anyString(), eq(HttpMethod.GET), any(HttpEntity.class), any(ParameterizedTypeReference.class)
+            anyString(), eq(HttpMethod.GET), any(HttpEntity.class), eq(FlightBookingDTO.class)
         )).thenReturn(responseEntity);
 
         // Act
@@ -624,7 +629,7 @@ class ExternalApiServiceTest {
 
         when(request.getHeader("Authorization")).thenReturn("Bearer test-token");
         when(restTemplate.exchange(
-            anyString(), eq(HttpMethod.GET), any(HttpEntity.class), any(ParameterizedTypeReference.class)
+            anyString(), eq(HttpMethod.GET), any(HttpEntity.class), eq(FlightBookingDTO.class)
         )).thenThrow(new RestClientException("Error"));
 
         // Act

@@ -41,6 +41,7 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
     private final AccommodationBookingRepository bookingRepository;
     private final RoomRepository roomRepository;
     private final PropertyRepository propertyRepository;
+    private final ExternalApiService externalApiService;
 
     // ===== Helper methods untuk extract JWT info dari SecurityContextHolder =====
     
@@ -272,6 +273,19 @@ public class AccommodationBookingRestServiceImpl implements AccommodationBooking
                 .build();
 
         AccommodationBooking savedBooking = bookingRepository.save(booking);
+        try {
+            String propertyName = room.getRoomType().getProperty().getPropertyName();
+            externalApiService.createBill(
+                bookingRequest.getCustomerID().toString(),  // Customer ID
+                savedBooking.getBookingID().toString(),     // Booking ID sebagai Service Reference
+                totalPrice,                                  // Total harga
+                propertyName                                 // Nama property untuk deskripsi
+            );
+        } catch (Exception e) {
+            // Jika gagal membuat bill, hapus booking yang sudah dibuat (rollback manual)
+            bookingRepository.delete(savedBooking);
+            throw new IllegalStateException("Gagal membuat tagihan (Bill Service Error). Booking dibatalkan. Detail: " + e.getMessage());
+        }
 
         return convertToDetailDTO(savedBooking);
     }

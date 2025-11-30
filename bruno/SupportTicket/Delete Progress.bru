@@ -1,0 +1,27 @@
+meta {
+  name: Delete Progress
+  type: http
+  seq: 7
+}
+
+delete {
+  url: {{baseUrl}}/support-tickets/:ticketId/progress/:progressId
+  body: none
+  auth: none
+}
+
+params:path {
+  ticketId: 550e8400-e29b-41d4-a716-446655440060
+  progressId: 550e8400-e29b-41d4-a716-446655440070
+}
+
+headers {
+  Authorization: Bearer {{jwtToken}}
+}
+
+docs {
+  Delete a progress update from a support ticket.
+  
+  Only the creator of the progress can delete it.
+  Validation is done in service layer.
+}

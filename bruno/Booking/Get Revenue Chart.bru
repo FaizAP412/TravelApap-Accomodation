@@ -1,0 +1,29 @@
+meta {
+  name: Get Revenue Chart
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/bookings/chart
+  body: none
+  auth: none
+}
+
+params:query {
+  ~month: 12
+  ~year: 2025
+}
+
+headers {
+  Authorization: Bearer {{jwtToken}}
+}
+
+docs {
+  Get revenue chart data for dashboard.
+  Accessible by Superadmin and Accommodation Owner.
+  
+  Optional filters:
+  - month: 1-12
+  - year: e.g., 2025
+}

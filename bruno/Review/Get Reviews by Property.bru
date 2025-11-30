@@ -1,0 +1,20 @@
+meta {
+  name: Get Reviews by Property
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/accommodation-reviews/read/property/:propertyId
+  body: none
+  auth: none
+}
+
+params:path {
+  propertyId: 550e8400-e29b-41d4-a716-446655440000
+}
+
+docs {
+  Get all reviews for a specific property.
+  This endpoint is public (no authentication required).
+}

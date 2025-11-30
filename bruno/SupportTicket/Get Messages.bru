@@ -1,0 +1,27 @@
+meta {
+  name: Get Messages
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/support-tickets/:id/messages
+  body: none
+  auth: none
+}
+
+params:path {
+  id: 550e8400-e29b-41d4-a716-446655440060
+}
+
+headers {
+  Authorization: Bearer {{jwtToken}}
+}
+
+docs {
+  Get all messages for a support ticket.
+  
+  Access: All authenticated users
+  
+  Returns messages in chronological order.
+}

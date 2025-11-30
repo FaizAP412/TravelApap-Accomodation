@@ -1,0 +1,35 @@
+meta {
+  name: Add Progress
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/support-tickets/:id/progress
+  body: json
+  auth: none
+}
+
+params:path {
+  id: 550e8400-e29b-41d4-a716-446655440060
+}
+
+headers {
+  Authorization: Bearer {{jwtToken}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "text": "Contacted the customer to discuss the cleaning issue. Arranged for a follow-up inspection.",
+    "role": "Accomodation Owner",
+    "userId": "550e8400-e29b-41d4-a716-446655440001",
+    "userName": "John Doe"
+  }
+}
+
+docs {
+  Add a progress update to a support ticket.
+  
+  Access: Superadmin and all Vendors
+}

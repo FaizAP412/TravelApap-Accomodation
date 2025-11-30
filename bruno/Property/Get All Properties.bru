@@ -1,0 +1,15 @@
+meta {
+  name: Get All Properties
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/property
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{jwtToken}}
+}

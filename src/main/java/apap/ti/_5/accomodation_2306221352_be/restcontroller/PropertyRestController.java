@@ -23,10 +23,16 @@ import apap.ti._5.accomodation_2306221352_be.restdto.response.property.PropertyR
 import apap.ti._5.accomodation_2306221352_be.restdto.response.room.RoomResponseDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.roomtype.RoomTypeResponseDTO;
 import apap.ti._5.accomodation_2306221352_be.restservice.PropertyRestService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api")
+@Tag(name = "Property", description = "Property management APIs for accommodations")
 public class PropertyRestController {
     @Autowired
     private PropertyRestService propertyRestService;
@@ -42,12 +48,17 @@ public class PropertyRestController {
     public static final String ADD_MAINTENANCE = BASE_URL + "/maintenance/add";
     public static final String CHECK_USER_PROFILE = BASE_URL + "/user";
 
+    @Operation(summary = "Get all properties", description = "Retrieve list of all properties with optional filters")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Properties retrieved successfully"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized - JWT token required")
+    })
     @GetMapping(BASE_URL)
     public ResponseEntity<BaseResponseDTO<List<PropertyResponseDTO>>> getAllProperties(
-            @RequestParam(required = false) String name,
-            @RequestParam(required = false) Integer type,
-            @RequestParam(required = false) Integer status,
-            @RequestParam(required = false, defaultValue = "DESC") String sortBy) {
+            @Parameter(description = "Filter by property name") @RequestParam(required = false) String name,
+            @Parameter(description = "Filter by property type (0: Hotel, 1: Villa, 2: Apartment)") @RequestParam(required = false) Integer type,
+            @Parameter(description = "Filter by status (0: Inactive, 1: Active)") @RequestParam(required = false) Integer status,
+            @Parameter(description = "Sort order (ASC or DESC)") @RequestParam(required = false, defaultValue = "DESC") String sortBy) {
         
         var baseResponseDTO = new BaseResponseDTO<List<PropertyResponseDTO>>();
 
@@ -66,6 +77,11 @@ public class PropertyRestController {
         return new ResponseEntity<>(baseResponseDTO, HttpStatus.OK);
     }
 
+    @Operation(summary = "Get user profile", description = "Retrieve current user's profile from external service")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "User profile retrieved successfully"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized")
+    })
     @GetMapping(CHECK_USER_PROFILE)
     public ResponseEntity<BaseResponseDTO<UserProfileDTO>> checkUserProfile() {
         var baseResponseDTO = new BaseResponseDTO<UserProfileDTO>();
@@ -80,27 +96,13 @@ public class PropertyRestController {
         return new ResponseEntity<>(baseResponseDTO, HttpStatus.OK);
     }
 
-    // @GetMapping(VIEW_PROPERTY)
-    // public ResponseEntity<BaseResponseDTO<PropertyResponseDTO>> getPropertyByID(@PathVariable String id) {
-    //     var baseResponseDTO = new BaseResponseDTO<PropertyResponseDTO>();
-
-    //     PropertyResponseDTO property = propertyRestService.getPropertyByID(id);
-
-    //     if (property == null) {
-    //         baseResponseDTO.setStatus(HttpStatus.NOT_FOUND.value());
-    //         baseResponseDTO.setMessage("Property not found");
-    //         baseResponseDTO.setTimestamp(new Date());
-    //         return new ResponseEntity<>(baseResponseDTO, HttpStatus.NOT_FOUND);
-    //     }
-
-    //     baseResponseDTO.setStatus(HttpStatus.OK.value());
-    //     baseResponseDTO.setMessage("Property retrieved successfully");
-    //     baseResponseDTO.setTimestamp(new Date());
-    //     baseResponseDTO.setData(property);
-        
-    //     return new ResponseEntity<>(baseResponseDTO, HttpStatus.OK);
-    // }
-
+    @Operation(summary = "Create new property", description = "Create a new accommodation property")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "201", description = "Property created successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid request data"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized"),
+        @ApiResponse(responseCode = "403", description = "Forbidden - requires Superadmin or Accommodation Owner role")
+    })
     @PostMapping(BASE_URL + "/create")
     public ResponseEntity<BaseResponseDTO<PropertyResponseDTO>> createProperty(
             @Valid @RequestBody CreatePropertyRequestDTO createPropertyRequestDTO,
@@ -140,11 +142,17 @@ public class PropertyRestController {
         }
     }
 
+    @Operation(summary = "Get property detail", description = "Retrieve detailed information of a property including room availability")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Property detail retrieved successfully"),
+        @ApiResponse(responseCode = "404", description = "Property not found"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized")
+    })
     @GetMapping(VIEW_PROPERTY)
     public ResponseEntity<BaseResponseDTO<PropertyResponseDTO>> getPropertyDetail(
-            @PathVariable UUID id,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkInDate,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkOutDate) {
+            @Parameter(description = "Property ID") @PathVariable UUID id,
+            @Parameter(description = "Check-in date for availability") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkInDate,
+            @Parameter(description = "Check-out date for availability") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkOutDate) {
 
         var baseResponseDTO = new BaseResponseDTO<PropertyResponseDTO>();
 
@@ -182,6 +190,14 @@ public class PropertyRestController {
         }
     }
 
+    @Operation(summary = "Update property", description = "Update an existing property")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Property updated successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid request data"),
+        @ApiResponse(responseCode = "404", description = "Property not found"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized"),
+        @ApiResponse(responseCode = "403", description = "Forbidden - requires Superadmin or Accommodation Owner role")
+    })
     @PutMapping(UPDATE_PROPERTY)
     public ResponseEntity<BaseResponseDTO<PropertyResponseDTO>> updateProperty(
             @Valid @RequestBody UpdatePropertyRequestDTO updatePropertyRequestDTO,
@@ -221,8 +237,15 @@ public class PropertyRestController {
         }
     }
 
+    @Operation(summary = "Get property for update", description = "Retrieve property data for update form")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Property retrieved successfully"),
+        @ApiResponse(responseCode = "404", description = "Property not found"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized")
+    })
     @GetMapping(GET_UPDATE_PROPERTY)
-    public ResponseEntity<BaseResponseDTO<PropertyResponseDTO>> getPropertyForUpdate(@PathVariable UUID id) {
+    public ResponseEntity<BaseResponseDTO<PropertyResponseDTO>> getPropertyForUpdate(
+            @Parameter(description = "Property ID") @PathVariable UUID id) {
         var baseResponseDTO = new BaseResponseDTO<PropertyResponseDTO>();
 
         PropertyResponseDTO property = propertyRestService.getPropertyByID(id);
@@ -242,8 +265,16 @@ public class PropertyRestController {
         return new ResponseEntity<>(baseResponseDTO, HttpStatus.OK);
     }
 
+    @Operation(summary = "Delete property", description = "Delete a property (soft delete)")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Property deleted successfully"),
+        @ApiResponse(responseCode = "400", description = "Property cannot be deleted (has active bookings)"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized"),
+        @ApiResponse(responseCode = "403", description = "Forbidden - requires Superadmin or Accommodation Owner role")
+    })
     @DeleteMapping(DELETE_PROPERTY)
-    public ResponseEntity<BaseResponseDTO<String>> deleteProperty(@PathVariable UUID id) {
+    public ResponseEntity<BaseResponseDTO<String>> deleteProperty(
+            @Parameter(description = "Property ID") @PathVariable UUID id) {
         var baseResponseDTO = new BaseResponseDTO<String>();
 
         try {
@@ -268,6 +299,14 @@ public class PropertyRestController {
         }
     }
 
+    @Operation(summary = "Add room type", description = "Add new room type(s) to a property")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "201", description = "Room type(s) added successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid request data"),
+        @ApiResponse(responseCode = "409", description = "Room type already exists"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized"),
+        @ApiResponse(responseCode = "403", description = "Forbidden - requires Superadmin or Accommodation Owner role")
+    })
     @PostMapping(UPDATE_ROOM)
     public ResponseEntity<BaseResponseDTO<List<RoomTypeResponseDTO>>> addRoomType(
             @Valid @RequestBody AddRoomTypeRequestDTO addRoomTypeRequestDTO,
@@ -310,8 +349,16 @@ public class PropertyRestController {
         }
     }
 
+    @Operation(summary = "Get property for add room type", description = "Retrieve property data for adding room types")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Property retrieved successfully"),
+        @ApiResponse(responseCode = "400", description = "Cannot add room type to inactive property"),
+        @ApiResponse(responseCode = "404", description = "Property not found"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized")
+    })
     @GetMapping(GET_UPDATE_ROOM)
-    public ResponseEntity<BaseResponseDTO<PropertyResponseDTO>> getPropertyForAddRoomType(@PathVariable UUID id) {
+    public ResponseEntity<BaseResponseDTO<PropertyResponseDTO>> getPropertyForAddRoomType(
+            @Parameter(description = "Property ID") @PathVariable UUID id) {
         var baseResponseDTO = new BaseResponseDTO<PropertyResponseDTO>();
 
         try {
@@ -344,6 +391,13 @@ public class PropertyRestController {
         }
     }
 
+    @Operation(summary = "Create room maintenance", description = "Schedule maintenance for a room")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "201", description = "Room maintenance scheduled successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid request data or room not available"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized"),
+        @ApiResponse(responseCode = "403", description = "Forbidden - requires Superadmin or Accommodation Owner role")
+    })
     @PostMapping(ADD_MAINTENANCE)
     public ResponseEntity<BaseResponseDTO<RoomResponseDTO>> createRoomMaintenance(
             @Valid @RequestBody CreateRoomMaintenanceRequestDTO maintenanceRequest,

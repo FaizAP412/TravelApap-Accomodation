@@ -1,0 +1,19 @@
+meta {
+  name: Get Property by ID
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/property/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: 550e8400-e29b-41d4-a716-446655440000
+}
+
+headers {
+  Authorization: Bearer {{jwtToken}}
+}

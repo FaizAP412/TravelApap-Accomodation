@@ -26,10 +26,16 @@ import apap.ti._5.accomodation_2306221352_be.restdto.response.BaseResponseDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.accomodationbooking.AccommodationBookingResponseDTO;
 import apap.ti._5.accomodation_2306221352_be.restdto.response.accomodationbooking.BookingChartResponseDTO;
 import apap.ti._5.accomodation_2306221352_be.restservice.AccommodationBookingRestService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api")
+@Tag(name = "Booking", description = "Accommodation booking management APIs")
 public class AccomodationBookingRestController {
     @Autowired
     private AccommodationBookingRestService bookingRestService;
@@ -47,10 +53,15 @@ public class AccomodationBookingRestController {
     public static final String REFUND_BOOKING = BASE_URL + "/status/refund";
     public static final String CHART_URL = BASE_URL + "/chart";
 
+    @Operation(summary = "Get all bookings", description = "Retrieve list of all bookings with optional filters")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Bookings retrieved successfully"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized")
+    })
     @GetMapping(BASE_URL)
     public ResponseEntity<BaseResponseDTO<List<AccommodationBookingResponseDTO>>> getAllBookings(
-            @RequestParam(required = false) Integer status,
-            @RequestParam(required = false) String search) {
+            @Parameter(description = "Filter by booking status") @RequestParam(required = false) Integer status,
+            @Parameter(description = "Search by property name or booking ID") @RequestParam(required = false) String search) {
 
         var baseResponseDTO = new BaseResponseDTO<List<AccommodationBookingResponseDTO>>();
 
@@ -78,9 +89,15 @@ public class AccomodationBookingRestController {
         }
     }
 
+    @Operation(summary = "Get booking by ID", description = "Retrieve booking details by ID")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Booking retrieved successfully"),
+        @ApiResponse(responseCode = "404", description = "Booking not found"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized")
+    })
     @GetMapping(DETAIL_BOOKING)
     public ResponseEntity<BaseResponseDTO<AccommodationBookingResponseDTO>> getBookingByID(
-            @PathVariable UUID id) {
+            @Parameter(description = "Booking ID") @PathVariable UUID id) {
         var baseResponseDTO = new BaseResponseDTO<AccommodationBookingResponseDTO>();
 
         try {
@@ -104,6 +121,13 @@ public class AccomodationBookingRestController {
         return new ResponseEntity<>(baseResponseDTO, HttpStatus.OK);
     }
 
+    @Operation(summary = "Create booking", description = "Create a new accommodation booking")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "201", description = "Booking created successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid request data"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized"),
+        @ApiResponse(responseCode = "403", description = "Forbidden - requires Customer role")
+    })
     @PostMapping(CREATE_BOOKING)
     public ResponseEntity<BaseResponseDTO<AccommodationBookingResponseDTO>> createBooking(
             @Valid @RequestBody CreateAccomodationBookingRequestDTO request,

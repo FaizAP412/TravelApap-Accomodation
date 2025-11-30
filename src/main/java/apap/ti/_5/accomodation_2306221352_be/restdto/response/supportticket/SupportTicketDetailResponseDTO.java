@@ -34,6 +34,7 @@ public class SupportTicketDetailResponseDTO {
     private RentalBookingDTO rentalBookingInfo;
     private apap.ti._5.accomodation_2306221352_be.restdto.external.TourPackageDTO tourPackageInfo;
     private apap.ti._5.accomodation_2306221352_be.restdto.external.FlightBookingDTO flightBookingInfo;
+    private apap.ti._5.accomodation_2306221352_be.restdto.external.InsurancePolicyDTO insurancePolicyInfo;
     private String bookingInfoMessage;
     
     // Messages and progress

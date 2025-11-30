@@ -1,0 +1,29 @@
+meta {
+  name: Pay Booking (Internal API-KEY)
+  type: http
+  seq: 6
+}
+
+put {
+  url: {{baseUrl}}/bookings/status/pay
+  body: json
+  auth: none
+}
+
+headers {
+  API-KEY: {{apiKey}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "bookingID": "550e8400-e29b-41d4-a716-446655440030"
+  }
+}
+
+docs {
+  This endpoint is protected by API-KEY (not JWT).
+  It is called by Bill Service when payment is confirmed.
+  
+  Status changes from 0 (Waiting for Payment) to 1 (Payment Confirmed).
+}

@@ -1,0 +1,19 @@
+meta {
+  name: Delete Property
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/property/delete/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: 550e8400-e29b-41d4-a716-446655440000
+}
+
+headers {
+  Authorization: Bearer {{jwtToken}}
+}
