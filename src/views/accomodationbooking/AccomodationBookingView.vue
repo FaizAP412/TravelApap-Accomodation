@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { ref, onMounted, onActivated } from 'vue'
+import { ref, onMounted, onActivated, computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useBookingStore } from '@/stores/accomodationbooking/booking.store'
 import type { BookingFilter } from '@/interfaces/booking.interface'
+import { isCustomer } from '@/lib/rbac'
 
 const bookingStore = useBookingStore()
+
+// Only Customer can create bookings
+const canCreateBooking = computed(() => isCustomer())
 
 const searchQuery = ref(bookingStore.filters.search || '')
 const selectedStatus = ref<number | null>(bookingStore.filters.status || null)
@@ -96,7 +100,7 @@ onActivated(() => {
         <!-- Header -->
         <div class="flex justify-between items-center mb-6">
           <h1 class="text-3xl font-bold text-gray-800">Booking List</h1>
-          <RouterLink to="/bookings/create">
+          <RouterLink v-if="canCreateBooking" to="/bookings/create">
             <button class="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 transition-colors font-semibold">
               Add Booking
             </button>

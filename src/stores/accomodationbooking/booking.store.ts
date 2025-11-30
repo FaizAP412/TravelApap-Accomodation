@@ -1,8 +1,8 @@
-import type { AccommodationBooking, BookingFilter } from '../../interfaces/booking.interface'
+import type { AccommodationBooking, BookingFilter, CommonResponseInterface } from '../../interfaces/booking.interface'
 import { defineStore } from 'pinia'
 import axios from 'axios'
 import { toast } from 'vue-sonner'
-import type { CommonResponseInterface } from '../../interfaces/booking.interface'
+import { getAuthToken } from '@/lib/auth'
 
 const baseBookingUrl = import.meta.env.VITE_API_URL + '/bookings'
 
@@ -36,8 +36,13 @@ export const useBookingStore = defineStore('booking', {
       this.error = null
 
       try {
+        const token = getAuthToken();
         console.log('📡 Fetching all bookings from:', baseBookingUrl)
-        const response = await axios.get<CommonResponseInterface<AccommodationBooking[]>>(baseBookingUrl)
+        const response = await axios.get<CommonResponseInterface<AccommodationBooking[]>>(baseBookingUrl, {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        })
         console.log('✅ API Response:', response.data)
 
         this.bookings = response.data.data
@@ -66,6 +71,7 @@ export const useBookingStore = defineStore('booking', {
       try {
         let url = baseBookingUrl
         const params = new URLSearchParams()
+        const token = getAuthToken();
 
         if (filters.status !== null && filters.status !== undefined) params.append('status', filters.status.toString())
         if (filters.search && filters.search.trim()) params.append('search', filters.search.trim())
@@ -75,7 +81,11 @@ export const useBookingStore = defineStore('booking', {
         }
 
         console.log('📡 Fetching bookings with filters from:', url)
-        const response = await axios.get<CommonResponseInterface<AccommodationBooking[]>>(url)
+        const response = await axios.get<CommonResponseInterface<AccommodationBooking[]>>(url, {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        })
         console.log('✅ API Response:', response.data)
 
         this.bookings = response.data.data
@@ -102,8 +112,13 @@ export const useBookingStore = defineStore('booking', {
       this.error = null
 
       try {
+        const token = getAuthToken();
         console.log('📡 Fetching booking by ID:', bookingId)
-        const response = await axios.get<CommonResponseInterface<AccommodationBooking>>(`${baseBookingUrl}/${bookingId}`)
+        const response = await axios.get<CommonResponseInterface<AccommodationBooking>>(`${baseBookingUrl}/${bookingId}`, {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        })
         console.log('✅ Booking by ID response:', response.data)
 
         this.currentBooking = response.data.data
@@ -150,10 +165,16 @@ export const useBookingStore = defineStore('booking', {
       this.error = null
 
       try {
+        const token = getAuthToken();
         console.log('📡 Updating booking:', bookingData)
         const response = await axios.put<CommonResponseInterface<AccommodationBooking>>(
           `${baseBookingUrl}/update`,
-          bookingData
+          bookingData,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`
+            }
+          }
         )
         console.log('✅ Update booking response:', response.data)
 
@@ -177,47 +198,23 @@ export const useBookingStore = defineStore('booking', {
       }
     },
 
-    async payBooking(bookingId: string) {
-      this.loading = true
-      this.error = null
-
-      try {
-        console.log('📡 Confirming payment:', bookingId)
-        const response = await axios.post<CommonResponseInterface<AccommodationBooking>>(
-          `${baseBookingUrl}/status/pay`,
-          { bookingID: bookingId }
-        )
-        console.log('✅ Payment confirmed response:', response.data)
-
-        if (response.status === 200) {
-          const index = this.bookings.findIndex(b => b.bookingID === bookingId)
-          if (index !== -1) {
-            this.bookings[index] = response.data.data
-          }
-          this.currentBooking = response.data.data
-          toast.success('Pembayaran berhasil dikonfirmasi')
-          return response.data.data
-        }
-        return null
-      } catch (error: any) {
-        console.error('❌ Error confirming payment:', error)
-        this.error = error.response?.data?.message || error.message || 'Unknown error'
-        toast.error(`Error saat mengkonfirmasi pembayaran: ${this.error}`)
-        return null
-      } finally {
-        this.loading = false
-      }
-    },
+    // payBooking removed - this endpoint is only called by Bill service with API-KEY
 
     async cancelBooking(bookingId: string) {
       this.loading = true
       this.error = null
 
       try {
+        const token = getAuthToken();
         console.log('📡 Cancelling booking:', bookingId)
         const response = await axios.post<CommonResponseInterface<AccommodationBooking>>(
           `${baseBookingUrl}/status/cancel`,
-          { bookingID: bookingId }
+          { bookingID: bookingId },
+          {
+            headers: {
+              Authorization: `Bearer ${token}`
+            }
+          }
         )
         console.log('✅ Cancel booking response:', response.data)
 
@@ -246,10 +243,16 @@ export const useBookingStore = defineStore('booking', {
       this.error = null
 
       try {
+        const token = getAuthToken();
         console.log('📡 Requesting refund:', bookingId)
         const response = await axios.post<CommonResponseInterface<AccommodationBooking>>(
           `${baseBookingUrl}/status/refund`,
-          { bookingID: bookingId }
+          { bookingID: bookingId },
+          {
+            headers: {
+              Authorization: `Bearer ${token}`
+            }
+          }
         )
         console.log('✅ Refund request response:', response.data)
 

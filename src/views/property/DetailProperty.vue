@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { usePropertyStore } from '@/stores/property/property.store'
 import VButton from '../../components/common/VButton.vue'
@@ -10,12 +10,18 @@ import VDeletePropertyModal from '@/components/property/VDeletePropertyModal.vue
 import { propertyService } from '../../services/property.service'
 import VMaintenanceModal from '@/components/property/VMaintenanceModal.vue'
 import type { CreateRoomMaintenanceRequest, Room } from '../../interfaces/property.interface'
+import { canManageProperty } from '@/lib/rbac'
 
 const route = useRoute()
 const router = useRouter()
 const propertyStore = usePropertyStore()
 const deleteModalRef = ref<InstanceType<typeof VDeletePropertyModal>>()
 const propertyId = String(route.params.id)
+
+// Check if current user can manage this property
+const canManageThisProperty = computed(() => {
+  return canManageProperty(propertyStore.currentProperty?.ownerID)
+})
 
 const isDeleteModalOpen = ref(false)
 const isDeleting = ref(false)
@@ -159,7 +165,17 @@ onMounted(async () => {
           <h1 class="text-3xl font-bold text-gray-800">Property Details</h1>
           <div class="flex gap-2">
             <VButton
-              v-if="propertyStore.currentProperty?.activeStatus === 1"
+              @click="router.push(`/reviews/property/${propertyId}`)"
+              variant="secondary"
+              class="bg-purple-600 text-white hover:bg-purple-700"
+            >
+              <svg class="w-5 h-5 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+              </svg>
+              View Reviews
+            </VButton>
+            <VButton
+              v-if="canManageThisProperty && propertyStore.currentProperty?.activeStatus === 1"
               @click="onAddRoom"
               variant="primary"
               class="bg-blue-600 text-white hover:bg-blue-700"
@@ -167,7 +183,7 @@ onMounted(async () => {
               Add Room
             </VButton>
             <VButton
-              v-if="propertyStore.currentProperty?.activeStatus === 1"
+              v-if="canManageThisProperty && propertyStore.currentProperty?.activeStatus === 1"
               @click="onUpdateProperty"
               variant="warning"
               class="bg-yellow-500 text-white hover:bg-yellow-600"
@@ -175,7 +191,7 @@ onMounted(async () => {
               Update Property
             </VButton>
             <VButton
-              v-if="propertyStore.currentProperty?.activeStatus === 1"
+              v-if="canManageThisProperty && propertyStore.currentProperty?.activeStatus === 1"
               @click="showDeleteModal"
               :disabled="isDeleting"
               variant="danger"
@@ -218,6 +234,7 @@ onMounted(async () => {
               :room-types="propertyStore.currentProperty.listRoomType ?? []"
               :check-in-date="checkIn"
               :check-out-date="checkOut"
+              :property-owner-id="propertyStore.currentProperty.ownerID"
               @book="onBook"
               @maintenance="onMaintenance"
             />

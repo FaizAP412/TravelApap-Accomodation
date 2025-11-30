@@ -1,5 +1,6 @@
 import axios, { AxiosError } from 'axios'
 import type { DashboardStats } from '@/interfaces/dashboard.interface'
+import { getAuthToken } from '@/lib/auth'
 
 const baseDashboardUrl = import.meta.env.VITE_API_URL + '/dashboard-stats'
 
@@ -15,7 +16,12 @@ export class DashboardService {
 
   async getDashboardStats(): Promise<DashboardStats | null> {
     try {
-      const response = await axios.get<DashboardStats>(baseDashboardUrl)
+      const token = getAuthToken();
+      const response = await axios.get<DashboardStats>(baseDashboardUrl, { 
+          headers: { 
+            Authorization: `Bearer ${token}` 
+          }
+      })
       return response.data || null
     } catch (error) {
       const err = error as AxiosError<any>

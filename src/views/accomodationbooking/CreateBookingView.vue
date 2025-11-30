@@ -12,16 +12,32 @@ const router = useRouter()
 const route = useRoute()
 const bookingStore = useBookingStore()
 
+// Get current user from localStorage
+const getCurrentUser = () => {
+  const userStr = localStorage.getItem('user')
+  if (userStr) {
+    try {
+      return JSON.parse(userStr)
+    } catch (error) {
+      console.error('Error parsing user:', error)
+      return null
+    }
+  }
+  return null
+}
+
+const currentUser = getCurrentUser()
+
 // Modes
 const isWithRoom = ref(!!route.params.roomId)
 const roomId = ref(route.params.roomId as string || '')
 
-// Form fields - Common
+// Form fields - Common (Auto-fill customer info for Customer role)
 const checkInDate = ref('')
 const checkOutDate = ref('')
-const customerID = ref('')
-const customerName = ref('')
-const customerEmail = ref('')
+const customerID = ref(currentUser?.id || '')
+const customerName = ref(currentUser?.name || currentUser?.username || '')
+const customerEmail = ref(currentUser?.email || '')
 const customerPhone = ref('')
 const isBreakfast = ref(false)
 const capacity = ref(1)
@@ -551,12 +567,14 @@ onMounted(() => {
                 <div>
                   <label class="block text-sm font-semibold text-gray-700 mb-2">
                     Customer ID (UUID) <span class="text-red-600">*</span>
+                    <span v-if="currentUser?.id" class="text-xs text-green-600 font-semibold ml-2">✓ Auto-filled</span>
                   </label>
                   <input
                     v-model="customerID"
                     type="text"
                     placeholder="e.g., 550e8400-e29b-41d4-a716-446655440000"
-                    :class="{ 'border-red-500': errors.customerID }"
+                    :disabled="!!currentUser?.id"
+                    :class="currentUser?.id ? 'bg-gray-100 cursor-not-allowed' : (errors.customerID ? 'border-red-500' : '')"
                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                   <p v-if="errors.customerID" class="text-red-600 text-sm mt-1">{{ errors.customerID }}</p>
@@ -566,12 +584,14 @@ onMounted(() => {
                 <div>
                   <label class="block text-sm font-semibold text-gray-700 mb-2">
                     Customer Name <span class="text-red-600">*</span>
+                    <span v-if="currentUser?.name || currentUser?.username" class="text-xs text-green-600 font-semibold ml-2">✓ Auto-filled</span>
                   </label>
                   <input
                     v-model="customerName"
                     type="text"
                     placeholder="Enter customer name"
-                    :class="{ 'border-red-500': errors.customerName }"
+                    :disabled="!!(currentUser?.name || currentUser?.username)"
+                    :class="(currentUser?.name || currentUser?.username) ? 'bg-gray-100 cursor-not-allowed' : (errors.customerName ? 'border-red-500' : '')"
                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                   <p v-if="errors.customerName" class="text-red-600 text-sm mt-1">{{ errors.customerName }}</p>
@@ -581,12 +601,14 @@ onMounted(() => {
                 <div>
                   <label class="block text-sm font-semibold text-gray-700 mb-2">
                     Email <span class="text-red-600">*</span>
+                    <span v-if="currentUser?.email" class="text-xs text-green-600 font-semibold ml-2">✓ Auto-filled</span>
                   </label>
                   <input
                     v-model="customerEmail"
                     type="email"
                     placeholder="Enter email address"
-                    :class="{ 'border-red-500': errors.customerEmail }"
+                    :disabled="!!currentUser?.email"
+                    :class="currentUser?.email ? 'bg-gray-100 cursor-not-allowed' : (errors.customerEmail ? 'border-red-500' : '')"
                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                   <p v-if="errors.customerEmail" class="text-red-600 text-sm mt-1">{{ errors.customerEmail }}</p>

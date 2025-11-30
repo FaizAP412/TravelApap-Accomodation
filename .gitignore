@@ -553,4 +553,7 @@ gradle-app.setting
 .env.*
 !.env.example
 
+!lib/
+!lib/**
+
 # End of https://www.toptal.com/developers/gitignore/api/windows,macos,linux,homebrew,gradle,java,node,vue,vuejs,visualstudiocode,intellij+all,eclipse,sublimetext,nanoc,vim,notepadpp,dbeaver,venv,dotenv

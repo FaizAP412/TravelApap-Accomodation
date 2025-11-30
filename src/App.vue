@@ -6,6 +6,7 @@ import Navbar from '@/components/layout/VNavbar.vue'
 
 <template>
   <div class="app-container w-screen h-screen">
+    <Toaster position="top-right" :duration="3000" richColors />
     <Navbar />
     <main class="content">
       <RouterView />

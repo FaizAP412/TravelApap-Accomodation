@@ -3,8 +3,12 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { propertyService } from '../../services/property.service'
 import { locationService } from '../../services/location.service'
+import { userService, type AccommodationOwner } from '../../services/user.service'
+import { isAdmin, getCurrentUser } from '@/lib/rbac'
 
 const router = useRouter()
+const currentUser = getCurrentUser()
+const isSuperAdmin = isAdmin()
 
 interface Province {
   code: string | number
@@ -62,7 +66,9 @@ const form = ref<Form>({
 })
 
 const provinces = ref<Province[]>([])
+const accommodationOwners = ref<AccommodationOwner[]>([])
 const loadingProvinces = ref(false)
+const loadingOwners = ref(false)
 const submitting = ref(false)
 const generalError = ref('')
 const successMessage = ref('')
@@ -267,7 +273,9 @@ async function onSubmit() {
       }))
     }
 
-    await propertyService.createProperty(payload)
+    console.log('📤 Sending property creation payload:', JSON.stringify(payload, null, 2))
+    const result = await propertyService.createProperty(payload)
+    console.log('✅ Property creation result:', result)
     successMessage.value = `Property '${form.value.propertyName}' has been created successfully!`
 
     setTimeout(() => {
@@ -278,6 +286,15 @@ async function onSubmit() {
     parseBackendErrors(errorMessage)
   } finally {
     submitting.value = false
+  }
+}
+
+function onOwnerChange() {
+  // Auto-fill owner name when owner is selected
+  const selectedOwner = accommodationOwners.value.find(o => o.id === form.value.ownerId)
+  if (selectedOwner) {
+    form.value.ownerName = selectedOwner.name
+    console.log('✅ Owner selected:', selectedOwner)
   }
 }
 
@@ -305,8 +322,49 @@ async function loadProvinces() {
   }
 }
 
+async function loadAccommodationOwners() {
+  if (!isSuperAdmin) return // Only load for superadmin
+  
+  loadingOwners.value = true
+  try {
+    console.log('👥 Starting to load accommodation owners...')
+    const data = await userService.getAccommodationOwners()
+
+    if (data && data.length > 0) {
+      accommodationOwners.value = data
+      console.log('✅ Accommodation owners loaded successfully:', data.length)
+    } else {
+      console.warn('⚠️ No accommodation owners found')
+    }
+  } catch (error) {
+    console.error('❌ Failed to load accommodation owners:', error)
+    generalError.value = 'Failed to load accommodation owners. Please refresh the page.'
+  } finally {
+    loadingOwners.value = false
+  }
+}
+
 onMounted(() => {
+  console.log('🔍 CreateProperty mounted - checking user:', { currentUser, isSuperAdmin })
+  
   loadProvinces()
+  
+  if (isSuperAdmin) {
+    // Load accommodation owners for dropdown
+    loadAccommodationOwners()
+    console.log('🔑 Superadmin detected - loading accommodation owners for selection')
+  } else if (currentUser) {
+    // Auto-fill owner info for accommodation owner
+    form.value.ownerId = currentUser.id
+    form.value.ownerName = currentUser.name || currentUser.username || ''
+    console.log('✅ Auto-filled owner info:', { 
+      id: form.value.ownerId, 
+      name: form.value.ownerName,
+      user: currentUser 
+    })
+  } else {
+    console.warn('⚠️ No current user found! User might not be logged in.')
+  }
 })
 </script>
 
@@ -317,6 +375,17 @@ onMounted(() => {
         <!-- Header -->
         <div class="mb-8">
           <h1 class="text-2xl font-bold text-gray-800">Add New Property</h1>
+          <div v-if="currentUser" class="mt-2 p-3 bg-blue-50 rounded text-sm">
+            <p class="text-blue-800">
+              <strong>Logged in as:</strong> {{ currentUser.name }} ({{ currentUser.roleName }})
+            </p>
+            <p v-if="!isSuperAdmin" class="text-green-600 mt-1">
+              ✓ Owner fields will be auto-filled with your information
+            </p>
+            <p v-else class="text-purple-600 mt-1">
+              🔑 As Superadmin, you can select any owner
+            </p>
+          </div>
         </div>
 
         <!-- Form Card -->
@@ -409,31 +478,44 @@ onMounted(() => {
                 </p>
               </div>
 
-              <!-- Owner ID -->
-              <div>
-                <label class="text-sm font-medium text-blue-600 mb-2 block">Owner ID (UUID)</label>
-                <input
+              <!-- Owner Selection - Dropdown for Superadmin, Auto-filled for Accommodation Owner -->
+              <div class="col-span-2">
+                <label class="text-sm font-medium text-blue-600 mb-2 block">
+                  Property Owner
+                  <span v-if="!isSuperAdmin" class="text-xs text-green-600 font-semibold ml-2">✓ Auto-filled</span>
+                  <span v-else class="text-xs text-purple-600 font-semibold ml-2">Select from list</span>
+                </label>
+                
+                <!-- Dropdown for Superadmin -->
+                <select
+                  v-if="isSuperAdmin"
                   v-model="form.ownerId"
-                  type="text"
-                  placeholder="Enter owner UUID"
                   :class="getInputClass(fieldErrors.ownerId)"
+                  :disabled="loadingOwners || accommodationOwners.length === 0"
+                  @change="onOwnerChange"
+                  required
+                >
+                  <option value="">
+                    {{ loadingOwners ? '⏳ Loading owners...' : accommodationOwners.length === 0 ? '❌ No owners available' : 'Select Property Owner' }}
+                  </option>
+                  <option v-for="owner in accommodationOwners" :key="owner.id" :value="owner.id">
+                    {{ owner.name }} ({{ owner.email }})
+                  </option>
+                </select>
+                
+                <!-- Read-only for Accommodation Owner -->
+                <input
+                  v-else
+                  v-model="form.ownerName"
+                  type="text"
+                  :class="'w-full px-3 py-2 border rounded-lg bg-gray-100 text-gray-700 cursor-not-allowed'"
+                  disabled
                   required
                 />
+                
                 <p v-if="fieldErrors.ownerId" class="text-red-500 text-xs mt-1">
                   {{ fieldErrors.ownerId }}
                 </p>
-              </div>
-
-              <!-- Owner Name -->
-              <div>
-                <label class="text-sm font-medium text-blue-600 mb-2 block">Owner Name</label>
-                <input
-                  v-model="form.ownerName"
-                  type="text"
-                  placeholder="Enter owner name"
-                  :class="getInputClass(fieldErrors.ownerName)"
-                  required
-                />
                 <p v-if="fieldErrors.ownerName" class="text-red-500 text-xs mt-1">
                   {{ fieldErrors.ownerName }}
                 </p>
