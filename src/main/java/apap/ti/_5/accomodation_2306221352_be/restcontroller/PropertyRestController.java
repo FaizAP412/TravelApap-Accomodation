@@ -30,6 +30,25 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
+/**
+ * REST Controller for managing accommodation properties.
+ * <p>
+ * Provides endpoints for CRUD operations on properties, room types,
+ * and room maintenance scheduling. Includes filtering and availability
+ * checking capabilities.
+ * </p>
+ * 
+ * <h2>Authentication:</h2>
+ * <p>All endpoints require JWT authentication. Some endpoints require
+ * specific roles (SUPERADMIN or ACCOMMODATION_OWNER).</p>
+ * 
+ * <h2>Base URL:</h2>
+ * <p>/api/property</p>
+ * 
+ * @author APAP Team 5
+ * @version 1.0.0
+ * @see PropertyRestService
+ */
 @RestController
 @RequestMapping("/api")
 @Tag(name = "Property", description = "Property management APIs for accommodations")
@@ -37,15 +56,25 @@ public class PropertyRestController {
     @Autowired
     private PropertyRestService propertyRestService;
 
+    /** Base path for property endpoints */
     public static final String BASE_URL = "/property";
+    /** Path for viewing property detail */
     public static final String VIEW_PROPERTY = BASE_URL + "/{id}";
+    /** Path for creating new property */
     public static final String CREATE_PROPERTY = BASE_URL + "/create";
+    /** Path for getting property data for update */
     public static final String GET_UPDATE_PROPERTY = BASE_URL + "/update/{id}";
+    /** Path for updating property */
     public static final String UPDATE_PROPERTY = BASE_URL + "/update";
+    /** Path for deleting property */
     public static final String DELETE_PROPERTY = BASE_URL + "/delete/{id}";
+    /** Path for getting property data for room update */
     public static final String GET_UPDATE_ROOM = BASE_URL + "/updateroom/{id}";
+    /** Path for adding room types */
     public static final String UPDATE_ROOM = BASE_URL + "/updateroom";
+    /** Path for scheduling room maintenance */
     public static final String ADD_MAINTENANCE = BASE_URL + "/maintenance/add";
+    /** Path for checking user profile */
     public static final String CHECK_USER_PROFILE = BASE_URL + "/user";
 
     @Operation(summary = "Get all properties", description = "Retrieve list of all properties with optional filters")

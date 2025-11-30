@@ -33,6 +33,33 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
+/**
+ * REST Controller for managing accommodation bookings.
+ * <p>
+ * Provides endpoints for CRUD operations on bookings, payment processing,
+ * cancellation, refund handling, and revenue analytics.
+ * </p>
+ * 
+ * <h2>Booking Status Flow:</h2>
+ * <ol>
+ *   <li>0 - Waiting for Payment (initial state after creation)</li>
+ *   <li>1 - Payment Confirmed (after successful payment)</li>
+ *   <li>2 - Cancelled (customer cancellation)</li>
+ *   <li>3 - Request Refund (refund in progress)</li>
+ *   <li>4 - Done (completed stay)</li>
+ * </ol>
+ * 
+ * <h2>Authentication:</h2>
+ * <p>All endpoints require JWT authentication. Create booking requires
+ * Customer role, admin operations require SUPERADMIN or ACCOMMODATION_OWNER.</p>
+ * 
+ * <h2>Base URL:</h2>
+ * <p>/api/bookings</p>
+ * 
+ * @author APAP Team 5
+ * @version 1.0.0
+ * @see AccommodationBookingRestService
+ */
 @RestController
 @RequestMapping("/api")
 @Tag(name = "Booking", description = "Accommodation booking management APIs")
@@ -42,15 +69,25 @@ public class AccomodationBookingRestController {
     @Autowired
     private RoomRepository roomRepository;
 
+    /** Base path for booking endpoints */
     public static final String BASE_URL = "/bookings";
+    /** Path for getting booking detail */
     public static final String DETAIL_BOOKING = BASE_URL + "/{id}";
+    /** Path for creating new booking */
     public static final String CREATE_BOOKING = BASE_URL + "/create";
+    /** Path for creating booking with pre-selected room */
     public static final String CREATE_BOOKING_WITH_ROOM = BASE_URL + "/create/{roomId}";
+    /** Path for updating booking */
     public static final String UPDATE_BOOKING = BASE_URL + "/update";
+    /** Path for payment processing */
     public static final String PAY_BOOKING = BASE_URL + "/status/pay";
+    /** Path for payment confirmation */
     public static final String UPDATE_PAYMENT_STATUS = BASE_URL + "/payment/confirm";
+    /** Path for cancelling booking */
     public static final String CANCEL_BOOKING = BASE_URL + "/status/cancel";
+    /** Path for processing refund */
     public static final String REFUND_BOOKING = BASE_URL + "/status/refund";
+    /** Path for revenue chart data */
     public static final String CHART_URL = BASE_URL + "/chart";
 
     @Operation(summary = "Get all bookings", description = "Retrieve list of all bookings with optional filters")

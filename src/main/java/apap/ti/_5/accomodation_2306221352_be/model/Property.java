@@ -11,6 +11,31 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Entity class representing an accommodation property.
+ * <p>
+ * A Property represents a hotel, villa, or apartment that can contain
+ * multiple room types and rooms available for booking.
+ * </p>
+ * 
+ * <h2>Property Types:</h2>
+ * <ul>
+ *   <li>0 - Hotel</li>
+ *   <li>1 - Villa</li>
+ *   <li>2 - Apartment</li>
+ * </ul>
+ * 
+ * <h2>Active Status:</h2>
+ * <ul>
+ *   <li>0 - Inactive</li>
+ *   <li>1 - Active</li>
+ * </ul>
+ * 
+ * @author APAP Team 5
+ * @version 1.0.0
+ * @see RoomType
+ * @see Room
+ */
 @Data
 @Builder(toBuilder = true)
 @NoArgsConstructor

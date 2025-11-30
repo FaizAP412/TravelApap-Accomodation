@@ -20,6 +20,34 @@ import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * REST Controller for managing accommodation reviews.
+ * <p>
+ * Provides endpoints for creating and retrieving customer reviews
+ * for accommodation bookings. Reviews can be queried by property ID,
+ * customer ID, or review ID.
+ * </p>
+ * 
+ * <h2>Review Rating System:</h2>
+ * <ul>
+ *   <li>Cleanliness Rating (1-5)</li>
+ *   <li>Location Rating (1-5)</li>
+ *   <li>Accuracy Rating (1-5)</li>
+ *   <li>Value Rating (1-5)</li>
+ *   <li>Overall Rating (average of above)</li>
+ * </ul>
+ * 
+ * <h2>Review Requirements:</h2>
+ * <p>Reviews can only be created for completed bookings (status = 4).
+ * Each booking can have only one review.</p>
+ * 
+ * <h2>Base URL:</h2>
+ * <p>/api/reviews</p>
+ * 
+ * @author APAP Team 5
+ * @version 1.0.0
+ * @see AccommodationReviewRestService
+ */
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor
@@ -28,9 +56,13 @@ public class AccommodationReviewRestController {
 
     private final AccommodationReviewRestService reviewService;
 
+    /** Base path for review endpoints */
     public static final String BASE_URL = "/reviews";
+    /** Path for reviews by property */
     public static final String BY_PROPERTY_URL = BASE_URL + "/property/{propertyId}";
+    /** Path for reviews by customer */
     public static final String BY_CUSTOMER_URL = BASE_URL + "/customer/{customerId}";
+    /** Path for review detail */
     public static final String DETAIL_URL = BASE_URL + "/{reviewId}";
 
     @GetMapping(BY_PROPERTY_URL)

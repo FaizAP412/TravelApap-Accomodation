@@ -13,6 +13,27 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Main Spring Boot Application class for Accommodation Management System.
+ * <p>
+ * This application provides REST APIs for managing accommodation properties,
+ * room types, rooms, bookings, reviews, and customer support tickets.
+ * </p>
+ * 
+ * <h2>Key Features:</h2>
+ * <ul>
+ *   <li>Property management (CRUD operations for hotels, villas, apartments)</li>
+ *   <li>Room and room type management</li>
+ *   <li>Booking management with payment status tracking</li>
+ *   <li>Customer review system</li>
+ *   <li>Multi-service support ticket system</li>
+ *   <li>Integration with external services (Rental, Flight, Tour, Insurance)</li>
+ * </ul>
+ * 
+ * @author APAP Team 5 - NPM 2306221352
+ * @version 1.0.0
+ * @since 2025
+ */
 @SpringBootApplication
 public class Accomodation2306221352BeApplication {
 

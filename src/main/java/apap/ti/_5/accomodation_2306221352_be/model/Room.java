@@ -11,6 +11,31 @@ import org.hibernate.annotations.SQLDelete;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+/**
+ * Entity class representing an individual room within a room type.
+ * <p>
+ * A Room is a specific bookable unit identified by a room number.
+ * Each room belongs to a RoomType and can be booked by customers.
+ * Rooms can be set for maintenance during specific periods.
+ * </p>
+ * 
+ * <h2>Availability Status:</h2>
+ * <ul>
+ *   <li>0 - Not Available (booked or under maintenance)</li>
+ *   <li>1 - Available for booking</li>
+ * </ul>
+ * 
+ * <h2>Active Room Status:</h2>
+ * <ul>
+ *   <li>0 - Inactive (not in service)</li>
+ *   <li>1 - Active (in service)</li>
+ * </ul>
+ * 
+ * @author APAP Team 5
+ * @version 1.0.0
+ * @see RoomType
+ * @see AccommodationBooking
+ */
 @Data
 @Builder(toBuilder = true)
 @NoArgsConstructor

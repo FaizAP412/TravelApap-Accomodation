@@ -22,6 +22,33 @@ import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * REST Controller for managing customer support tickets.
+ * <p>
+ * Provides endpoints for creating and managing support tickets,
+ * adding progress updates, and messaging between customers and support staff.
+ * Supports integration with external booking services (Accommodation, Flight,
+ * Vehicle Rental, Insurance, Package).
+ * </p>
+ * 
+ * <h2>Ticket Status Flow:</h2>
+ * <ol>
+ *   <li>0 - Open (initial state)</li>
+ *   <li>1 - In Progress (being handled)</li>
+ *   <li>2 - Closed (resolved)</li>
+ * </ol>
+ * 
+ * <h2>Authentication:</h2>
+ * <p>All endpoints require JWT authentication. Customers can only view
+ * their own tickets, admins can view all tickets.</p>
+ * 
+ * <h2>Base URL:</h2>
+ * <p>/api/support-tickets</p>
+ * 
+ * @author APAP Team 5
+ * @version 1.0.0
+ * @see SupportTicketRestService
+ */
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor
@@ -30,12 +57,19 @@ public class SupportTicketRestController {
 
     private final SupportTicketRestService supportTicketService;
 
+    /** Base path for support ticket endpoints */
     public static final String BASE_URL = "/support-tickets";
+    /** Path for ticket detail operations */
     public static final String DETAIL_URL = BASE_URL + "/{id}";
+    /** Path for updating ticket status */
     public static final String UPDATE_STATUS_URL = BASE_URL + "/{id}/status";
+    /** Path for adding progress entries */
     public static final String ADD_PROGRESS_URL = BASE_URL + "/{id}/progress";
+    /** Path for deleting progress entries */
     public static final String DELETE_PROGRESS_URL = BASE_URL + "/{id}/progress/{progressId}";
+    /** Path for adding messages */
     public static final String ADD_MESSAGE_URL = BASE_URL + "/{id}/messages";
+    /** Path for retrieving messages */
     public static final String GET_MESSAGES_URL = BASE_URL + "/{id}/messages";
 
     @GetMapping(BASE_URL)

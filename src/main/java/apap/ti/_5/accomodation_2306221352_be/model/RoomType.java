@@ -12,6 +12,27 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Entity class representing a room type within a property.
+ * <p>
+ * A RoomType defines the category of rooms with shared characteristics
+ * such as price, capacity, facilities, and floor level. Each property
+ * can have multiple room types (e.g., Standard, Deluxe, Suite).
+ * </p>
+ * 
+ * <h2>Example Room Types:</h2>
+ * <ul>
+ *   <li>Standard Room - Basic amenities</li>
+ *   <li>Deluxe Room - Enhanced comfort and city view</li>
+ *   <li>Suite Room - Separate living area</li>
+ *   <li>Presidential Suite - Premium luxury accommodation</li>
+ * </ul>
+ * 
+ * @author APAP Team 5
+ * @version 1.0.0
+ * @see Property
+ * @see Room
+ */
 @Data
 @Builder(toBuilder = true)
 @NoArgsConstructor
