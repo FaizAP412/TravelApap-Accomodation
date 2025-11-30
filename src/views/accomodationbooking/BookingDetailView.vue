@@ -95,7 +95,6 @@ const handleWriteReview = () => {
   router.push(`/reviews/create/${booking.value.bookingID}`)
 }
 
-// payBooking is handled by Bill service with API-KEY, not from frontend
 const handlePay = async () => {
   toast.info('Pembayaran diproses melalui layanan Bill')
   showPayModal.value = false
