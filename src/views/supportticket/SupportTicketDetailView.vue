@@ -296,13 +296,180 @@ onMounted(() => {
           <!-- Booking Info Section -->
           <div class="bg-white rounded-lg shadow-md p-6">
             <h2 class="text-xl font-bold text-gray-800 mb-4">Booking Information</h2>
-            <div v-if="ticket.bookingInfo" class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <!-- Display booking info dynamically based on service source -->
-              <div v-for="(value, key) in ticket.bookingInfo" :key="key" class="flex flex-col p-3 bg-gray-50 rounded-lg">
-                <span class="text-xs text-gray-500 uppercase font-medium mb-1">{{ formatBookingKey(key) }}</span>
-                <span class="text-sm font-semibold text-gray-800">{{ value }}</span>
+            
+            <!-- Accommodation Booking Info -->
+            <div v-if="ticket.accommodationBookingInfo" class="space-y-4">
+              <div class="flex items-center gap-2 mb-2">
+                <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                </svg>
+                <span class="font-semibold text-gray-700">Accommodation Booking</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="flex flex-col p-3 bg-blue-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Property</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.accommodationBookingInfo.propertyName }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-blue-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Room Type</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.accommodationBookingInfo.roomTypeName }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-blue-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Room Number</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.accommodationBookingInfo.roomNumber }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-blue-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Customer</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.accommodationBookingInfo.customerName }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-blue-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Check-in Date</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ formatDate(ticket.accommodationBookingInfo.checkInDate) }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-blue-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Check-out Date</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ formatDate(ticket.accommodationBookingInfo.checkOutDate) }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-blue-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Total Price</span>
+                  <span class="text-sm font-semibold text-gray-800">Rp {{ ticket.accommodationBookingInfo.totalPrice.toLocaleString() }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-blue-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Status</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.accommodationBookingInfo.statusLabel }}</span>
+                </div>
               </div>
             </div>
+
+            <!-- Rental Booking Info -->
+            <div v-else-if="ticket.rentalBookingInfo" class="space-y-4">
+              <div class="flex items-center gap-2 mb-2">
+                <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                </svg>
+                <span class="font-semibold text-gray-700">Vehicle Rental Booking</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="flex flex-col p-3 bg-green-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Vehicle</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.rentalBookingInfo.vehicle?.brand }} {{ ticket.rentalBookingInfo.vehicle?.model }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-green-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Customer</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.rentalBookingInfo.customer?.name }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-green-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Pick Up</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.rentalBookingInfo.pickUpLocation }} - {{ formatDate(String(ticket.rentalBookingInfo.pickUpTime)) }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-green-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Drop Off</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.rentalBookingInfo.dropOffLocation }} - {{ formatDate(String(ticket.rentalBookingInfo.dropOffTime)) }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-green-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Total Price</span>
+                  <span class="text-sm font-semibold text-gray-800">Rp {{ ticket.rentalBookingInfo.totalPrice?.toLocaleString() }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-green-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Status</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.rentalBookingInfo.status }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-green-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Include Driver</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.rentalBookingInfo.includeDriver ? 'Yes' : 'No' }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-green-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Transmission</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.rentalBookingInfo.transmissionNeeded }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tour Package Info -->
+            <div v-else-if="ticket.tourPackageInfo" class="space-y-4">
+              <div class="flex items-center gap-2 mb-2">
+                <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span class="font-semibold text-gray-700">Tour Package Booking</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="flex flex-col p-3 bg-purple-50 rounded-lg md:col-span-2">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Package Name</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.tourPackageInfo.packageName }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-purple-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Package ID</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.tourPackageInfo.id }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-purple-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Status</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.tourPackageInfo.status }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-purple-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Start Date</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ formatDate(ticket.tourPackageInfo.startDate) }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-purple-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">End Date</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ formatDate(ticket.tourPackageInfo.endDate) }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-purple-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Quota</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.tourPackageInfo.quota }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-purple-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Price</span>
+                  <span class="text-sm font-semibold text-gray-800">Rp {{ ticket.tourPackageInfo.price?.toLocaleString() }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Flight Booking Info -->
+            <div v-else-if="ticket.flightBookingInfo" class="space-y-4">
+              <div class="flex items-center gap-2 mb-2">
+                <svg class="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                </svg>
+                <span class="font-semibold text-gray-700">Flight Booking</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="flex flex-col p-3 bg-orange-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Flight Number</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.flightBookingInfo.flightNumber }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-orange-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Airline</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.flightBookingInfo.airlineName }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-orange-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Departure</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.flightBookingInfo.departureAirport }} - {{ formatDate(ticket.flightBookingInfo.departureTime) }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-orange-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Arrival</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.flightBookingInfo.arrivalAirport }} - {{ formatDate(ticket.flightBookingInfo.arrivalTime) }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-orange-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Passenger</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.flightBookingInfo.passengerName }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-orange-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Seat / Class</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.flightBookingInfo.seatNumber }} / {{ ticket.flightBookingInfo.classType }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-orange-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Total Price</span>
+                  <span class="text-sm font-semibold text-gray-800">Rp {{ ticket.flightBookingInfo.totalPrice?.toLocaleString() }}</span>
+                </div>
+                <div class="flex flex-col p-3 bg-orange-50 rounded-lg">
+                  <span class="text-xs text-gray-500 uppercase font-medium mb-1">Status</span>
+                  <span class="text-sm font-semibold text-gray-800">{{ ticket.flightBookingInfo.status }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- No Booking Info -->
             <div v-else-if="ticket.bookingInfoMessage" class="text-sm text-gray-600 p-4 bg-yellow-50 rounded-lg">
               {{ ticket.bookingInfoMessage }}
             </div>

@@ -260,36 +260,7 @@ export class BookingService {
     }
   }
 
-  /**
-   * Confirm payment for booking
-   * @param payload - Object dengan bookingID
-   * @returns Updated booking data
-   * @throws AxiosError if payment confirmation fails
-   */
-  async payBooking(payload: { bookingID: string }): Promise<AccommodationBooking> {
-    try {
-      const token = getAuthToken();
-      console.log('📤 Confirming payment:', payload)
-      const response = await axios.post<BaseResponse<AccommodationBooking>>(
-        `${baseBookingUrl}/status/pay`,
-        payload,
-        { headers: {
-          Authorization: `Bearer ${token}`
-        }}
-      )
-
-      if (!response.data.data) {
-        throw new Error(response.data.message || 'Failed to confirm payment')
-      }
-
-      console.log('✅ Payment confirmed successfully:', response.data.data)
-      return response.data.data
-    } catch (error) {
-      const err = error as AxiosError<any>
-      console.error('❌ Failed to confirm payment:', err.response?.data?.message || err.message)
-      throw err
-    }
-  }
+  // payBooking removed - this endpoint is only called by Bill service with API-KEY
 
   /**
    * Cancel a booking

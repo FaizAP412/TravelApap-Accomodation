@@ -1,3 +1,5 @@
+import type { RentalBooking } from './rental/rentalBooking.interface'
+
 export interface SupportTicket {
   ticketId: string
   userId: string
@@ -32,8 +34,66 @@ export interface SupportProgress {
   createdAt: string
 }
 
+export interface AccommodationBookingInfo {
+  bookingID: string
+  customerID: string
+  customerName: string
+  roomTypeName: string
+  propertyName: string
+  roomNumber: string
+  checkInDate: string
+  checkOutDate: string
+  totalPrice: number
+  status: number
+  statusLabel: string
+}
+
+// Use RentalBooking from rental interface
+export type RentalBookingInfo = RentalBooking
+
+export interface TourPackageInfo {
+  id: string
+  packageName: string
+  userId: string
+  quota: number
+  price: number
+  status: string
+  startDate: string
+  endDate: string
+  plans?: Array<{
+    id: string
+    name: string
+    activityType: string
+    price: number
+    startDate: string
+    endDate: string
+    startLocation: string
+    endLocation: string
+    status: string
+  }>
+}
+
+export interface FlightBookingInfo {
+  bookingId: string
+  userId: string
+  flightNumber: string
+  airlineName: string
+  departureAirport: string
+  arrivalAirport: string
+  departureTime: string
+  arrivalTime: string
+  passengerName: string
+  seatNumber: number
+  classType: string
+  totalPrice: number
+  status: string
+}
+
 export interface SupportTicketDetail extends SupportTicket {
-  bookingInfo?: any // Dynamic based on service source
+  accommodationBookingInfo?: AccommodationBookingInfo | null
+  rentalBookingInfo?: RentalBookingInfo | null
+  tourPackageInfo?: TourPackageInfo | null
+  flightBookingInfo?: FlightBookingInfo | null
   bookingInfoMessage?: string | null
   messages: TicketMessage[]
   progressList: SupportProgress[]

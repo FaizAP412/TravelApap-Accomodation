@@ -198,43 +198,7 @@ export const useBookingStore = defineStore('booking', {
       }
     },
 
-    async payBooking(bookingId: string) {
-      this.loading = true
-      this.error = null
-
-      try {
-        const token = getAuthToken();
-        console.log('📡 Confirming payment:', bookingId)
-        const response = await axios.put<CommonResponseInterface<AccommodationBooking>>(
-          `${baseBookingUrl}/status/pay`,
-          { bookingID: bookingId },
-          {
-            headers: {
-              Authorization: `Bearer ${token}`
-            }
-          }
-        )
-        console.log('✅ Payment confirmed response:', response.data)
-
-        if (response.status === 200) {
-          const index = this.bookings.findIndex(b => b.bookingID === bookingId)
-          if (index !== -1) {
-            this.bookings[index] = response.data.data
-          }
-          this.currentBooking = response.data.data
-          toast.success('Pembayaran berhasil dikonfirmasi')
-          return response.data.data
-        }
-        return null
-      } catch (error: any) {
-        console.error('❌ Error confirming payment:', error)
-        this.error = error.response?.data?.message || error.message || 'Unknown error'
-        toast.error(`Error saat mengkonfirmasi pembayaran: ${this.error}`)
-        return null
-      } finally {
-        this.loading = false
-      }
-    },
+    // payBooking removed - this endpoint is only called by Bill service with API-KEY
 
     async cancelBooking(bookingId: string) {
       this.loading = true
@@ -243,7 +207,7 @@ export const useBookingStore = defineStore('booking', {
       try {
         const token = getAuthToken();
         console.log('📡 Cancelling booking:', bookingId)
-        const response = await axios.put<CommonResponseInterface<AccommodationBooking>>(
+        const response = await axios.post<CommonResponseInterface<AccommodationBooking>>(
           `${baseBookingUrl}/status/cancel`,
           { bookingID: bookingId },
           {

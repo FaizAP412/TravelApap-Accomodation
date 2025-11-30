@@ -2,6 +2,7 @@
 import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import supportTicketService from '@/services/supportticket.service'
+import externalService from '@/services/external.service'
 import { ServiceSource } from '@/interfaces/supportticket.interface'
 import { useBookingStore } from '@/stores/accomodationbooking/booking.store'
 import { getCurrentUser } from '@/lib/auth'
@@ -60,8 +61,8 @@ watch(selectedServiceSource, async (newValue) => {
 
   try {
     // Load bookings based on selected service source
-    // For Accommodation, we can use the existing booking store
     if (newValue === ServiceSource.ACCOMMODATION) {
+      // For Accommodation, use the existing booking store
       await bookingStore.fetchAllBookings()
       // Filter to only show current user's bookings
       const userBookings = bookingStore.bookings.filter((booking: any) => 
@@ -69,16 +70,54 @@ watch(selectedServiceSource, async (newValue) => {
       )
       availableBookings.value = userBookings.map((booking: any) => ({
         id: booking.bookingID,
-        label: `${booking.bookingID} - ${booking.propertyName || 'Property'} (Status: ${getStatusLabel(booking.status)})`,
+        label: `${booking.propertyName || 'Property'} - Room ${booking.roomNumber || 'N/A'} (${getAccommodationStatusLabel(booking.status)})`,
         data: booking
       }))
       
       if (userBookings.length === 0) {
         error.value = 'You have no accommodation bookings to create a ticket for'
       }
+    } else if (newValue === ServiceSource.VEHICLE_RENTAL) {
+      // For Vehicle Rental, fetch from external API
+      const rentalBookings = await externalService.getRentalBookings(currentUser?.id || '')
+      
+      availableBookings.value = rentalBookings.map((booking: any) => ({
+        id: booking.bookingId,
+        label: `${booking.vehicleName} - ${booking.pickUpLocation} to ${booking.dropOffLocation} (${booking.pickUpTime}) - ${booking.status}`,
+        data: booking
+      }))
+      
+      if (rentalBookings.length === 0) {
+        error.value = 'You have no vehicle rental bookings to create a ticket for'
+      }
+    } else if (newValue === ServiceSource.PACKAGE) {
+      // For Tour Package, fetch from external API
+      const tourPackages = await externalService.getTourPackages(currentUser?.id || '')
+      
+      availableBookings.value = tourPackages.map((pkg: any) => ({
+        id: pkg.id,
+        label: `${pkg.packageName || 'Package'} (${pkg.startDate} - ${pkg.endDate}) - ${pkg.status}`,
+        data: pkg
+      }))
+      
+      if (tourPackages.length === 0) {
+        error.value = 'You have no tour packages to create a ticket for'
+      }
+    } else if (newValue === ServiceSource.FLIGHT) {
+      // For Flight, fetch from external API
+      const flightBookings = await externalService.getFlightBookings(currentUser?.id || '')
+      
+      availableBookings.value = flightBookings.map((booking: any) => ({
+        id: booking.bookingId,
+        label: `${booking.flightNumber} - ${booking.departureAirport} to ${booking.arrivalAirport} (${booking.departureTime}) - ${booking.status}`,
+        data: booking
+      }))
+      
+      if (flightBookings.length === 0) {
+        error.value = 'You have no flight bookings to create a ticket for'
+      }
     } else {
-      // TODO: Implement fetching bookings for other service sources
-      // This would require separate API calls to flight-app, rental-app, etc.
+      // TODO: Implement fetching bookings for other service sources (Insurance)
       availableBookings.value = []
       error.value = `Booking retrieval for ${newValue} is not yet implemented`
     }
@@ -90,13 +129,24 @@ watch(selectedServiceSource, async (newValue) => {
   }
 })
 
-const getStatusLabel = (status: number): string => {
+const getAccommodationStatusLabel = (status: number): string => {
   const labels: Record<number, string> = {
     0: 'Waiting for Payment',
     1: 'Payment Confirmed',
     2: 'Cancelled',
     3: 'Request Refund',
     4: 'Done'
+  }
+  return labels[status] || 'Unknown'
+}
+
+const getRentalStatusLabel = (status: number): string => {
+  const labels: Record<number, string> = {
+    0: 'Pending',
+    1: 'Confirmed',
+    2: 'In Progress',
+    3: 'Completed',
+    4: 'Cancelled'
   }
   return labels[status] || 'Unknown'
 }

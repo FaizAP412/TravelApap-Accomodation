@@ -223,9 +223,9 @@ export function canViewSupportTicket(ticketCustomerId?: string, ticketServiceSou
     const source = ticketServiceSource.toUpperCase();
     if (source === 'ACCOMMODATION' && isAccommodationOwner()) return true;
     if (source === 'FLIGHT' && isRole(UserRole.FLIGHT_AIRLINE)) return true;
-    if (source === 'RENTAL' && isRole(UserRole.RENTAL_VENDOR)) return true;
+    if ((source === 'VEHICLE RENTAL' || source === 'RENTAL') && isRole(UserRole.RENTAL_VENDOR)) return true;
     if (source === 'INSURANCE' && isRole(UserRole.INSURANCE_PROVIDER)) return true;
-    if (source === 'TOUR_PACKAGE' && isRole(UserRole.TOUR_PACKAGE_VENDOR)) return true;
+    if ((source === 'PACKAGE' || source === 'TOUR_PACKAGE') && isRole(UserRole.TOUR_PACKAGE_VENDOR)) return true;
   }
 
   return false;
@@ -234,7 +234,7 @@ export function canViewSupportTicket(ticketCustomerId?: string, ticketServiceSou
 /**
  * Checks if the current user can update support ticket status.
  * Only Superadmin and relevant vendors can update status.
- * @param ticketServiceSource - The service source (ACCOMMODATION, FLIGHT, RENTAL, INSURANCE, TOUR_PACKAGE)
+ * @param ticketServiceSource - The service source (ACCOMMODATION, FLIGHT, VEHICLE RENTAL, INSURANCE, PACKAGE)
  * @returns True if the user can update status, false otherwise.
  */
 export function canUpdateTicketStatus(ticketServiceSource?: string): boolean {
@@ -249,9 +249,9 @@ export function canUpdateTicketStatus(ticketServiceSource?: string): boolean {
     const source = ticketServiceSource.toUpperCase();
     if (source === 'ACCOMMODATION' && isAccommodationOwner()) return true;
     if (source === 'FLIGHT' && isRole(UserRole.FLIGHT_AIRLINE)) return true;
-    if (source === 'RENTAL' && isRole(UserRole.RENTAL_VENDOR)) return true;
+    if ((source === 'VEHICLE RENTAL' || source === 'RENTAL') && isRole(UserRole.RENTAL_VENDOR)) return true;
     if (source === 'INSURANCE' && isRole(UserRole.INSURANCE_PROVIDER)) return true;
-    if (source === 'TOUR_PACKAGE' && isRole(UserRole.TOUR_PACKAGE_VENDOR)) return true;
+    if ((source === 'PACKAGE' || source === 'TOUR_PACKAGE') && isRole(UserRole.TOUR_PACKAGE_VENDOR)) return true;
   }
 
   return false;
@@ -305,9 +305,9 @@ export function canManageTicketProgress(ticketServiceSource?: string, ticketStat
     const source = ticketServiceSource.toUpperCase();
     if (source === 'ACCOMMODATION' && isAccommodationOwner()) return true;
     if (source === 'FLIGHT' && isRole(UserRole.FLIGHT_AIRLINE)) return true;
-    if (source === 'RENTAL' && isRole(UserRole.RENTAL_VENDOR)) return true;
+    if ((source === 'VEHICLE RENTAL' || source === 'RENTAL') && isRole(UserRole.RENTAL_VENDOR)) return true;
     if (source === 'INSURANCE' && isRole(UserRole.INSURANCE_PROVIDER)) return true;
-    if (source === 'TOUR_PACKAGE' && isRole(UserRole.TOUR_PACKAGE_VENDOR)) return true;
+    if ((source === 'PACKAGE' || source === 'TOUR_PACKAGE') && isRole(UserRole.TOUR_PACKAGE_VENDOR)) return true;
   }
 
   return false;
