@@ -1,3 +1,37 @@
+## Load Testing Results - Tugas Kelompok
+
+Berikut adalah hasil screenshot dari load testing yang telah dilakukan:
+
+#### Load Testing Screenshots
+![Screenshot 1](assets/Screenshot%202025-12-01%20at%2004.00.39.png)
+![Screenshot 2](assets/Screenshot%202025-12-01%20at%2004.00.47.png)
+![Screenshot 3](assets/Screenshot%202025-12-01%20at%2004.01.03.png)
+![Screenshot 4](assets/Screenshot%202025-12-01%20at%2004.05.58.png)
+
+---
+
+## Swagger API Documentation
+
+API Documentation dapat diakses melalui Swagger UI:
+
+- **Local Development:** [http://localhost:8082/swagger-ui/index.html](http://localhost:8082/swagger-ui/index.html)
+- **Production:** [https://api.2306221352.site/swagger-ui/index.html](https://api.2306221352.site/swagger-ui/index.html)
+
+#### Swagger UI Screenshot
+![Swagger UI](assets/swagger-screenshot.png)
+
+### Available API Endpoints
+
+| Category | Endpoints |
+|----------|-----------|
+| **Auth** | `/api/auth/me`, `/api/auth/validate` |
+| **Property** | `/api/property`, `/api/property/create`, `/api/property/update`, `/api/property/delete` |
+| **Bookings** | `/api/bookings`, `/api/bookings/create`, `/api/bookings/update`, `/api/bookings/status` |
+| **Support Tickets** | `/api/support-tickets`, `/api/support-tickets/{id}/messages`, `/api/support-tickets/{id}/progress` |
+| **Reviews** | `/api/accommodation-reviews` |
+
+---
+
 1. ### Masukan bukti screenshot bahwa kalian sudah berhasil melakukan deploy Sidating BE1, BE2 dan FE, serta BE dan FE Tugas Individu. Untuk sidating, masukan screenshot seperti bagian pada Test-BE1, Test-BE2 dn Test-FE di halaman 39. Untuk TI masukan screenshot untuk BE tampilkan salah satu request (bebas yang mana saja) pada bruno/postman menghasilkan response yang valid, pastikan juga url nya ada pada screenshot dan untuk FE tampilkan screenshot halaman sudah dapat diakses dengan url hasil deployment, pastikan url nya juga ada pada screenshot.
 
 #### Test BE-1
