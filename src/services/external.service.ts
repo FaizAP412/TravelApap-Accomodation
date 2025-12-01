@@ -158,7 +158,6 @@ export class ExternalService {
    */
   async getAllRentalBookings(): Promise<RentalBookingNormalized[]> {
     try {
-      console.log(getAuthToken())
       const response = await axios.get<BaseResponse<RentalBookingRaw[]>>(
         `${RENTAL_APP_URL}/bookings`,
         { headers: { Authorization: `Bearer ${getAuthToken()}` } }
